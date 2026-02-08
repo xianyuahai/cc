@@ -6,54 +6,55 @@
       "baseUrl": "https://openrouter.ai/api",
       "authType": "bearer",
       "authTokenEnv": "OPENROUTER_API_KEY",
+      "apiKey": "",
       "models": [
         {
-          "name": "DeepSeek V3",
-          "model": "deepseek/deepseek-chat",
-          "fastModel": "deepseek/deepseek-chat",
-          "description": "推荐 - 性价比高"
+          "name": "Kimi K2.5",
+          "model": "moonshotai/kimi-k2.5",
+          "fastModel": "moonshotai/kimi-k2.5",
+          "description": "KIMI模型"
         },
         {
-          "name": "DeepSeek R1",
-          "model": "deepseek/deepseek-r1",
-          "fastModel": "deepseek/deepseek-r1",
-          "description": "推理能力强"
+          "name": "GLM 4.7",
+          "model": "z-ai/glm-4.7",
+          "fastModel": "z-ai/glm-4.7",
+          "description": "智谱GLM模型"
         },
         {
-          "name": "Gemini 2.5 Pro",
-          "model": "google/gemini-2.5-pro-preview",
-          "fastModel": "google/gemini-2.5-flash-preview",
-          "description": "谷歌最强"
+          "name": "MiniMax M2.1",
+          "model": "minimax/minimax-m2.1",
+          "fastModel": "minimax/minimax-m2.1",
+          "description": "MiniMax大模型"
         },
         {
-          "name": "Gemini 2.5 Flash",
-          "model": "google/gemini-2.5-flash-preview",
-          "fastModel": "google/gemini-2.5-flash-preview",
-          "description": "速度快"
+          "name": "Qwen3 Coder Next",
+          "model": "qwen/qwen3-coder-next",
+          "fastModel": "qwen/qwen3-coder-next",
+          "description": "Qwen3代码模型"
         },
         {
-          "name": "Qwen 2.5 Coder 32B",
-          "model": "qwen/qwen-2.5-coder-32b-instruct",
-          "fastModel": "qwen/qwen-2.5-coder-32b-instruct",
-          "description": "代码专用"
+          "name": "Gemini 3 Pro Preview",
+          "model": "google/gemini-3-pro-preview",
+          "fastModel": "google/gemini-3-pro-preview",
+          "description": "谷歌Gemini 3 Pro"
         },
         {
-          "name": "Claude 3.7 Sonnet",
-          "model": "anthropic/claude-3.7-sonnet",
-          "fastModel": "anthropic/claude-3.5-haiku",
-          "description": "Claude最新"
+          "name": "GPT-5.2",
+          "model": "openai/gpt-5.2",
+          "fastModel": "openai/gpt-5.2",
+          "description": "OpenAI GPT-5.2"
         },
         {
-          "name": "Claude 3.5 Sonnet",
-          "model": "anthropic/claude-3.5-sonnet",
-          "fastModel": "anthropic/claude-3.5-haiku",
-          "description": "稳定可靠"
+          "name": "GPT-5.2 Codex",
+          "model": "openai/gpt-5.2-codex",
+          "fastModel": "openai/gpt-5.2-codex",
+          "description": "GPT-5.2代码版"
         },
         {
-          "name": "GPT-4o",
-          "model": "openai/gpt-4o",
-          "fastModel": "openai/gpt-4o-mini",
-          "description": "OpenAI"
+          "name": "Claude Opus 4.6",
+          "model": "anthropic/claude-opus-4.6",
+          "fastModel": "anthropic/claude-opus-4.6",
+          "description": "Claude Opus系列"
         }
       ]
     },
@@ -63,6 +64,7 @@
       "baseUrl": "https://api.deepseek.com/anthropic",
       "authType": "bearer",
       "authTokenEnv": "DEEPSEEK_API_KEY",
+      "apiKey": "",
       "models": [
         {
           "name": "DeepSeek Chat",
@@ -84,17 +86,18 @@
       "baseUrl": "https://api.z.ai/api/anthropic",
       "authType": "bearer",
       "authTokenEnv": "ZAI_API_KEY",
+      "apiKey": "",
       "models": [
         {
-          "name": "GLM-4.5",
-          "model": "z-ai/glm-4.5",
-          "fastModel": "z-ai/glm-4.5-air",
+          "name": "GLM-4.7",
+          "model": "z-ai/glm-4.7",
+          "fastModel": "z-ai/glm-4.7-flash",
           "description": "智谱大模型"
         },
         {
-          "name": "GLM-4.5 Air",
-          "model": "z-ai/glm-4.5-air",
-          "fastModel": "z-ai/glm-4.5-air",
+          "name": "GLM-4.7 Flash",
+          "model": "z-ai/glm-4.7-flash",
+          "fastModel": "z-ai/glm-4.7-flash",
           "description": "轻量快速"
         }
       ]
@@ -105,6 +108,7 @@
       "baseUrl": "https://api.anthropic.com",
       "authType": "api_key",
       "authTokenEnv": "ANTHROPIC_API_KEY",
+      "apiKey": "",
       "models": [
         {
           "name": "Claude 3.7 Sonnet",
@@ -127,26 +131,12 @@
       ]
     },
     {
-      "name": "Google Vertex AI",
-      "description": "Google Vertex AI (企业)",
-      "baseUrl": "https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/us-central1/publishers/anthropic/models",
-      "authType": "bearer",
-      "authTokenEnv": "GOOGLE_API_KEY",
-      "models": [
-        {
-          "name": "Claude 3.5 Sonnet",
-          "model": "claude-3-5-sonnet-v2@20241022",
-          "fastModel": "claude-3-haiku@20240307",
-          "description": "Vertex Claude"
-        }
-      ]
-    },
-    {
       "name": "Local/Custom",
       "description": "本地或自定义端点",
       "baseUrl": "http://localhost:8080/v1",
       "authType": "bearer",
       "authTokenEnv": "LOCAL_API_KEY",
+      "apiKey": "",
       "models": [
         {
           "name": "Local Model",

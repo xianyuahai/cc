@@ -6,222 +6,284 @@ title Claude Code Launcher
 
 echo.
 echo ============================================
-echo      Claude Code Universal Launcher v2.0
+echo      Claude Code Universal Launcher v3.0
 echo ============================================
 echo.
 
-:: Check config file
-if not exist "%~dp0cc-config.json" (
-    echo [ERROR] Configuration file not found: %~dp0cc-config.json
-    echo Please make sure cc-config.json is in the same directory
+:: Find config file (current directory first, then global)
+set "CC_CONFIG_FILE="
+set "CC_CONFIG_DIR=%USERPROFILE%\.claude"
+if exist "cc-config.json" (
+    set "CC_CONFIG_FILE=%CD%\cc-config.json"
+    echo [INFO] Using local config: !CC_CONFIG_FILE!
+) else if exist "%CC_CONFIG_DIR%\cc-config.json" (
+    set "CC_CONFIG_FILE=%CC_CONFIG_DIR%\cc-config.json"
+    echo [INFO] Using global config: !CC_CONFIG_FILE!
+)
+
+if not defined CC_CONFIG_FILE (
+    echo [ERROR] Configuration file not found.
+    echo Please create cc-config.json in current directory or %USERPROFILE%\.claude\
     pause
     exit /b 1
 )
 
+:: Load configuration from JSON
+call :LoadConfig
+if errorlevel 1 (
+    echo [ERROR] Failed to load configuration
+    pause
+    exit /b 1
+)
+
+:: Show provider selection menu
+call :ShowProviderMenu
+if errorlevel 1 (
+    exit /b 0
+)
+
+:: Load selected provider data
+call :SelectProvider %PROVIDER_CHOICE%
+if errorlevel 1 (
+    echo [ERROR] Failed to select provider
+    pause
+    exit /b 1
+)
+
+:: Check API key
+call :CheckApiKey
+if "!API_KEY!"=="" (
+    echo [ERROR] API Key is required
+    pause
+    exit /b 1
+)
+
+:: Show model selection menu
+call :ShowModelMenu
+if errorlevel 1 (
+    exit /b 0
+)
+
+:: Launch
+call :LaunchSetup
+
+endlocal
+exit /b 0
+
+:: ============================================
+:: Load configuration from cc-config.json
+:: ============================================
+:LoadConfig
+set "TEMP_CONFIG=%TEMP%\cc_config_%RANDOM%.bat"
+
+:: Use PowerShell inline to parse JSON and generate batch variables
+:: The script writes SET commands to a temp file which is then called
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop';$p='%CC_CONFIG_FILE%';$j=Get-Content $p -Raw -Encoding UTF8|ConvertFrom-Json;$o=@();$o+='SET PROVIDER_COUNT='+$j.providers.Count;for($i=0;$i -lt $j.providers.Count;$i++){$pr=$j.providers[$i];$x=$i+1;$o+='SET PROVIDER_NAME_'+$x+'='+$pr.name;$o+='SET PROVIDER_DESC_'+$x+'='+$pr.description;$o+='SET PROVIDER_BASEURL_'+$x+'='+$pr.baseUrl;$o+='SET PROVIDER_AUTHTYPE_'+$x+'='+$pr.authType;$o+='SET PROVIDER_ENVVAR_'+$x+'='+$pr.authTokenEnv;$apiKey=$pr.apiKey;if($apiKey){$apiKey=$apiKey -replace '\^','^^' -replace '&','^&' -replace '<','^<' -replace '>','^>' -replace '\|','^|' -replace '"','\"'};$o+='SET PROVIDER_APIKEY_'+$x+'='+$apiKey;$o+='SET PROVIDER_MODELCOUNT_'+$x+'='+$pr.models.Count;for($m=0;$m -lt $pr.models.Count;$m++){$md=$pr.models[$m];$y=$m+1;$o+='SET MODEL_NAME_'+$x+'_'+$y+'='+$md.name;$o+='SET MODEL_ID_'+$x+'_'+$y+'='+$md.model;$o+='SET MODEL_FAST_'+$x+'_'+$y+'='+$md.fastModel;$o+='SET MODEL_DESC_'+$x+'_'+$y+'='+$md.description}}$o|Out-File '%TEMP_CONFIG%' -Encoding UTF8" >nul 2>&1
+
+if errorlevel 1 (
+    echo [ERROR] Failed to parse cc-config.json
+    if exist "%TEMP_CONFIG%" del "%TEMP_CONFIG%"
+    exit /b 1
+)
+
+:: Check if temp config was created
+if not exist "%TEMP_CONFIG%" (
+    echo [ERROR] Configuration file was not generated
+    exit /b 1
+)
+
+:: Load the generated variables
+call "%TEMP_CONFIG%"
+del "%TEMP_CONFIG%"
+
+if not defined PROVIDER_COUNT (
+    echo [ERROR] No providers found in configuration
+    exit /b 1
+)
+
+echo [OK] Configuration loaded: !PROVIDER_COUNT! providers found
+exit /b 0
+
+:: ============================================
+:: Show provider selection menu
+:: ============================================
+:ShowProviderMenu
+:ShowProviderMenu_Loop
+echo.
 echo [1/3] Select API Provider:
 echo.
-echo   1. OpenRouter - Multi-model aggregator
-echo   2. DeepSeek Official - DeepSeek API
-echo   3. Z.ai - Zhipu AI
-echo   4. Anthropic Official - Claude API
-echo   5. Google Vertex AI - Enterprise
-echo   6. Local/Custom - Local deployment
+
+:: Display provider menu dynamically
+set /a max_provider=!PROVIDER_COUNT!
+for /L %%i in (1,1,!max_provider!) do (
+    echo   %%i. !PROVIDER_NAME_%%i! - !PROVIDER_DESC_%%i!
+)
+
 echo   0. Exit
 echo.
 
-set /p provider="Enter provider number: "
+set /p PROVIDER_CHOICE="Enter provider number: "
 
-if "%provider%"=="0" exit /b 0
-if "%provider%"=="1" goto :OpenRouter
-if "%provider%"=="2" goto :DeepSeek
-if "%provider%"=="3" goto :Zai
-if "%provider%"=="4" goto :Anthropic
-if "%provider%"=="5" goto :Vertex
-if "%provider%"=="6" goto :Local
+:: Validate input
+if "!PROVIDER_CHOICE!"=="0" exit /b 1
+if "!PROVIDER_CHOICE!"=="" (
+    echo [ERROR] Invalid selection
+    goto :ShowProviderMenu_Loop
+)
 
-echo [ERROR] Invalid selection
-pause
-exit /b 1
+:: Check if input is a number within range
+set "VALID_CHOICE="
+for /L %%i in (1,1,!max_provider!) do (
+    if "!PROVIDER_CHOICE!"=="%%i" set "VALID_CHOICE=1"
+)
 
-:OpenRouter
-set PROVIDER_NAME=OpenRouter
-set BASE_URL=https://openrouter.ai/api
-set AUTH_TYPE=bearer
-set ENV_VAR=OPENROUTER_API_KEY
-call :CheckApiKey
-if "!API_KEY!"=="" goto :OpenRouter
-goto :SelectModel_OpenRouter
+if not defined VALID_CHOICE (
+    echo [ERROR] Invalid selection. Please enter a number between 1 and !max_provider!
+    goto :ShowProviderMenu_Loop
+)
 
-:SelectModel_OpenRouter
-echo.
-echo [2/3] Select Model:
-echo.
-echo   1. DeepSeek V3 (Recommended - Best value)
-echo   2. DeepSeek R1 (Strong reasoning)
-echo   3. Gemini 2.5 Pro (Google's best)
-echo   4. Gemini 2.5 Flash (Fast)
-echo   5. Qwen 2.5 Coder 32B (Code specialized)
-echo   6. Claude 3.7 Sonnet
-echo   7. Claude 3.5 Sonnet
-echo   8. GPT-4o
-echo.
-set /p model="Enter model number: "
-if "%model%"=="1" (set MODEL=deepseek/deepseek-chat&set FAST_MODEL=deepseek/deepseek-chat&set MODEL_NAME=DeepSeek V3&goto :LaunchSetup)
-if "%model%"=="2" (set MODEL=deepseek/deepseek-r1&set FAST_MODEL=deepseek/deepseek-r1&set MODEL_NAME=DeepSeek R1&goto :LaunchSetup)
-if "%model%"=="3" (set MODEL=google/gemini-2.5-pro-preview&set FAST_MODEL=google/gemini-2.5-flash-preview&set MODEL_NAME=Gemini 2.5 Pro&goto :LaunchSetup)
-if "%model%"=="4" (set MODEL=google/gemini-2.5-flash-preview&set FAST_MODEL=google/gemini-2.5-flash-preview&set MODEL_NAME=Gemini 2.5 Flash&goto :LaunchSetup)
-if "%model%"=="5" (set MODEL=qwen/qwen-2.5-coder-32b-instruct&set FAST_MODEL=qwen/qwen-2.5-coder-32b-instruct&set MODEL_NAME=Qwen 2.5 Coder 32B&goto :LaunchSetup)
-if "%model%"=="6" (set MODEL=anthropic/claude-3.7-sonnet&set FAST_MODEL=anthropic/claude-3.5-haiku&set MODEL_NAME=Claude 3.7 Sonnet&goto :LaunchSetup)
-if "%model%"=="7" (set MODEL=anthropic/claude-3.5-sonnet&set FAST_MODEL=anthropic/claude-3.5-haiku&set MODEL_NAME=Claude 3.5 Sonnet&goto :LaunchSetup)
-if "%model%"=="8" (set MODEL=openai/gpt-4o&set FAST_MODEL=openai/gpt-4o-mini&set MODEL_NAME=GPT-4o&goto :LaunchSetup)
-echo [ERROR] Invalid selection
-goto :SelectModel_OpenRouter
+exit /b 0
 
-:DeepSeek
-set PROVIDER_NAME=DeepSeek Official
-set BASE_URL=https://api.deepseek.com/anthropic
-set AUTH_TYPE=bearer
-set ENV_VAR=DEEPSEEK_API_KEY
-call :CheckApiKey
-if "!API_KEY!"=="" goto :DeepSeek
-goto :SelectModel_DeepSeek
+:: ============================================
+:: Select provider and load its data
+:: ============================================
+:SelectProvider
+set "SELECTED_IDX=%~1"
 
-:SelectModel_DeepSeek
-echo.
-echo [2/3] Select Model:
-echo.
-echo   1. DeepSeek Chat (General conversation)
-echo   2. DeepSeek Reasoner (Reasoning model)
-echo.
-set /p model="Enter model number: "
-if "%model%"=="1" (set MODEL=deepseek-chat&set FAST_MODEL=deepseek-chat&set MODEL_NAME=DeepSeek Chat&goto :LaunchSetup)
-if "%model%"=="2" (set MODEL=deepseek-reasoner&set FAST_MODEL=deepseek-reasoner&set MODEL_NAME=DeepSeek Reasoner&goto :LaunchSetup)
-echo [ERROR] Invalid selection
-goto :SelectModel_DeepSeek
+if not defined SELECTED_IDX (
+    echo [ERROR] No provider selected
+    exit /b 1
+)
 
-:Zai
-set PROVIDER_NAME=Z.ai
-set BASE_URL=https://api.z.ai/api/anthropic
-set AUTH_TYPE=bearer
-set ENV_VAR=ZAI_API_KEY
-call :CheckApiKey
-if "!API_KEY!"=="" goto :Zai
-goto :SelectModel_Zai
+if "!SELECTED_IDX!"=="" (
+    echo [ERROR] No provider selected
+    exit /b 1
+)
 
-:SelectModel_Zai
-echo.
-echo [2/3] Select Model:
-echo.
-echo   1. GLM-4.5 (Zhipu large model)
-echo   2. GLM-4.5 Air (Fast)
-echo.
-set /p model="Enter model number: "
-if "%model%"=="1" (set MODEL=z-ai/glm-4.5&set FAST_MODEL=z-ai/glm-4.5-air&set MODEL_NAME=GLM-4.5&goto :LaunchSetup)
-if "%model%"=="2" (set MODEL=z-ai/glm-4.5-air&set FAST_MODEL=z-ai/glm-4.5-air&set MODEL_NAME=GLM-4.5 Air&goto :LaunchSetup)
-echo [ERROR] Invalid selection
-goto :SelectModel_Zai
+:: Load provider data into current context variables
+set "PROVIDER_NAME=!PROVIDER_NAME_%SELECTED_IDX%!"
+set "PROVIDER_DESC=!PROVIDER_DESC_%SELECTED_IDX%!"
+set "BASE_URL=!PROVIDER_BASEURL_%SELECTED_IDX%!"
+set "AUTH_TYPE=!PROVIDER_AUTHTYPE_%SELECTED_IDX%!"
+set "ENV_VAR=!PROVIDER_ENVVAR_%SELECTED_IDX%!"
+set "MODEL_COUNT=!PROVIDER_MODELCOUNT_%SELECTED_IDX%!"
+set "PROVIDER_APIKEY=!PROVIDER_APIKEY_%SELECTED_IDX%!"
 
-:Anthropic
-set PROVIDER_NAME=Anthropic Official
-set BASE_URL=https://api.anthropic.com
-set AUTH_TYPE=api_key
-set ENV_VAR=ANTHROPIC_API_KEY
-call :CheckApiKey
-if "!API_KEY!"=="" goto :Anthropic
-goto :SelectModel_Anthropic
+if not defined PROVIDER_NAME (
+    echo [ERROR] Provider data not found for index !SELECTED_IDX!
+    exit /b 1
+)
 
-:SelectModel_Anthropic
-echo.
-echo [2/3] Select Model:
-echo.
-echo   1. Claude 3.7 Sonnet (Latest)
-echo   2. Claude 3.5 Sonnet (Stable)
-echo   3. Claude 3.5 Haiku (Fast)
-echo.
-set /p model="Enter model number: "
-if "%model%"=="1" (set MODEL=claude-3-7-sonnet-20250219&set FAST_MODEL=claude-3-5-haiku-20241022&set MODEL_NAME=Claude 3.7 Sonnet&goto :LaunchSetup)
-if "%model%"=="2" (set MODEL=claude-3-5-sonnet-20241022&set FAST_MODEL=claude-3-5-haiku-20241022&set MODEL_NAME=Claude 3.5 Sonnet&goto :LaunchSetup)
-if "%model%"=="3" (set MODEL=claude-3-5-haiku-20241022&set FAST_MODEL=claude-3-5-haiku-20241022&set MODEL_NAME=Claude 3.5 Haiku&goto :LaunchSetup)
-echo [ERROR] Invalid selection
-goto :SelectModel_Anthropic
+if "!PROVIDER_NAME!"=="" (
+    echo [ERROR] Provider name is empty for index !SELECTED_IDX!
+    exit /b 1
+)
 
-:Vertex
-set PROVIDER_NAME=Google Vertex AI
-set BASE_URL=https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/us-central1/publishers/anthropic/models
-set AUTH_TYPE=bearer
-set ENV_VAR=GOOGLE_API_KEY
-call :CheckApiKey
-if "!API_KEY!"=="" goto :Vertex
-goto :SelectModel_Vertex
+echo [OK] Selected provider: !PROVIDER_NAME!
+exit /b 0
 
-:SelectModel_Vertex
+:: ============================================
+:: Show model selection menu for current provider
+:: ============================================
+:ShowModelMenu
+:ShowModelMenu_Loop
 echo.
-echo [2/3] Select Model:
+echo [2/3] Select Model for !PROVIDER_NAME!:
 echo.
-echo   1. Claude 3.5 Sonnet (Vertex)
-echo.
-set /p model="Enter model number: "
-if "%model%"=="1" (set MODEL=claude-3-5-sonnet-v2@20241022&set FAST_MODEL=claude-3-haiku@20240307&set MODEL_NAME=Claude 3.5 Sonnet&goto :LaunchSetup)
-echo [ERROR] Invalid selection
-goto :SelectModel_Vertex
 
-:Local
-set PROVIDER_NAME=Local/Custom
-set BASE_URL=http://localhost:8080/v1
-set AUTH_TYPE=bearer
-set ENV_VAR=LOCAL_API_KEY
-call :CheckApiKey
-if "!API_KEY!"=="" goto :Local
-goto :SelectModel_Local
+:: Display model menu dynamically
+set /a max_model=!MODEL_COUNT!
+for /L %%j in (1,1,!max_model!) do (
+    set "MNAME=!MODEL_NAME_%PROVIDER_CHOICE%_%%j!"
+    set "MDESC=!MODEL_DESC_%PROVIDER_CHOICE%_%%j!"
+    if defined MNAME (
+        echo   %%j. !MNAME! - !MDESC!
+    ) else (
+        echo   %%j. [Model data missing]
+    )
+)
 
-:SelectModel_Local
+echo   0. Go back
 echo.
-echo [2/3] Select Model:
-echo.
-echo   1. Local Model (Local deployment)
-echo.
-set /p model="Enter model number: "
-if "%model%"=="1" (set MODEL=local-model&set FAST_MODEL=local-model&set MODEL_NAME=Local Model&goto :LaunchSetup)
-echo [ERROR] Invalid selection
-goto :SelectModel_Local
 
+set /p MODEL_CHOICE="Enter model number: "
+
+:: Handle go back
+if "!MODEL_CHOICE!"=="0" (
+    call :ShowProviderMenu
+    if errorlevel 1 exit /b 1
+    call :SelectProvider !PROVIDER_CHOICE!
+    goto :ShowModelMenu_Loop
+)
+
+:: Validate input
+if "!MODEL_CHOICE!"=="" (
+    echo [ERROR] Invalid selection
+    goto :ShowModelMenu_Loop
+)
+
+set "VALID_MODEL="
+for /L %%j in (1,1,!max_model!) do (
+    if "!MODEL_CHOICE!"=="%%j" set "VALID_MODEL=1"
+)
+
+if not defined VALID_MODEL (
+    echo [ERROR] Invalid selection. Please enter a number between 1 and !max_model!
+    goto :ShowModelMenu_Loop
+)
+
+:: Load selected model data
+set "MODEL=!MODEL_ID_%PROVIDER_CHOICE%_%MODEL_CHOICE%!"
+set "FAST_MODEL=!MODEL_FAST_%PROVIDER_CHOICE%_%MODEL_CHOICE%!"
+set "MODEL_NAME=!MODEL_NAME_%PROVIDER_CHOICE%_%MODEL_CHOICE%!"
+
+if not defined MODEL (
+    echo [ERROR] Model data not found
+    exit /b 1
+)
+
+echo [OK] Selected model: !MODEL_NAME!
+exit /b 0
+
+:: ============================================
+:: Check API Key
+:: ============================================
 :CheckApiKey
 echo.
-echo [INFO] Checking API Key for %PROVIDER_NAME%...
+echo [INFO] Checking API Key for !PROVIDER_NAME!...
 
 :: Initialize API_KEY
 set "API_KEY="
 
-:: Step 1: Try to read from cc-api-keys.json
-set "JSON_FILE=%~dp0cc-api-keys.json"
-if exist "!JSON_FILE!" (
-    :: Use PowerShell to extract API key from JSON
-    for /f "delims=" %%a in ('powershell -NoProfile -Command "try { $json = Get-Content '!JSON_FILE!' -Raw -Encoding UTF8 | ConvertFrom-Json; $provider = $json.providers | Where-Object { $_.name -eq '%PROVIDER_NAME%' }; if ($provider -and $provider.apiKey) { Write-Output $provider.apiKey } } catch { }"') do (
-        set "API_KEY=%%a"
-    )
-    
-    if not "!API_KEY!"=="" (
-        echo [OK] API Key loaded from cc-api-keys.json
-        goto :CheckApiKey_End
-    )
-)
-
-:: Step 2: Check environment variable
-if not "!%ENV_VAR%!"=="" (
-    echo [OK] Found environment variable: %ENV_VAR%
-    set "API_KEY=!%ENV_VAR%!"
+:: Step 1: Use API key from cc-config.json (PROVIDER_APIKEY_!SELECTED_IDX!)
+if not "!PROVIDER_APIKEY!"=="" (
+    set "API_KEY=!PROVIDER_APIKEY!"
+    echo [OK] API Key loaded from cc-config.json
     goto :CheckApiKey_End
 )
 
+:: Step 2: Check environment variable
+:: Use CALL to dynamically expand the environment variable name
+:: First call expands %ENV_VAR% to the variable name, second call expands the actual variable
+call set "API_KEY_TEMP=%%%ENV_VAR%%%"
+if defined API_KEY_TEMP (
+    if not "!API_KEY_TEMP!"=="" (
+        echo [OK] Found environment variable: !ENV_VAR!
+        set "API_KEY=!API_KEY_TEMP!"
+        set "API_KEY_TEMP="
+        goto :CheckApiKey_End
+    )
+)
+set "API_KEY_TEMP="
+
 :: Step 3: Prompt user
-echo [WARN] API Key not found in cc-api-keys.json or environment variable
+echo [WARN] API Key not found in cc-config.json or environment variable
 echo.
-echo Please enter your API Key for %PROVIDER_NAME%:
+echo Please enter your API Key for !PROVIDER_NAME!:
 set /p "API_KEY=> "
 
 if "!API_KEY!"=="" (
     echo [ERROR] API Key cannot be empty
-    pause
     set "API_KEY="
     goto :CheckApiKey_End
 )
@@ -231,6 +293,9 @@ echo [OK] API Key entered manually
 :CheckApiKey_End
 goto :eof
 
+:: ============================================
+:: Launch Claude Code
+:: ============================================
 :LaunchSetup
 echo.
 echo [3/3] Configuration Summary:
@@ -238,21 +303,21 @@ echo.
 echo ============================================
 echo              Configuration Summary
 echo ============================================
-echo  Provider:  %PROVIDER_NAME%
-echo  API URL:   %BASE_URL%
-echo  Model:     %MODEL_NAME%
-echo  Model ID:  %MODEL%
+echo  Provider:  !PROVIDER_NAME!
+echo  API URL:   !BASE_URL!
+echo  Model:     !MODEL_NAME!
+echo  Model ID:  !MODEL!
 echo ============================================
 echo.
 
 :: Set environment variables
-set ANTHROPIC_BASE_URL=%BASE_URL%
-set ANTHROPIC_MODEL=%MODEL%
-set ANTHROPIC_SMALL_FAST_MODEL=%FAST_MODEL%
+set ANTHROPIC_BASE_URL=!BASE_URL!
+set ANTHROPIC_MODEL=!MODEL!
+set ANTHROPIC_SMALL_FAST_MODEL=!FAST_MODEL!
 set CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 set CLAUDE_CODE_SKIP_UPDATE_CHECK=1
 
-if "%AUTH_TYPE%"=="bearer" (
+if "!AUTH_TYPE!"=="bearer" (
     set ANTHROPIC_AUTH_TOKEN=!API_KEY!
     set ANTHROPIC_API_KEY=
 ) else (
@@ -260,21 +325,10 @@ if "%AUTH_TYPE%"=="bearer" (
     set ANTHROPIC_AUTH_TOKEN=
 )
 
-:: Confirm start
-set /p confirm="Start Claude Code? (Y/n): "
-if /i "!confirm!"=="n" exit /b 0
-
 echo.
 echo [+] Starting Claude Code...
 echo.
 
 claude
 
-:: Ask to continue
-echo.
-set /p again="Claude Code exited. Continue? (y/N): "
-if /i "!again!"=="y" (
-    %~f0
-)
-
-endlocal
+goto :eof
