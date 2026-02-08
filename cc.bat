@@ -36,10 +36,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:: Show provider selection menu
-call :ShowProviderMenu
-if errorlevel 1 (
-    exit /b 0
+:: Show provider selection menu (or use CC_PROVIDER for non-interactive)
+if defined CC_PROVIDER (
+    set "PROVIDER_CHOICE=%CC_PROVIDER%"
+) else (
+    call :ShowProviderMenu
+    if errorlevel 1 (
+        exit /b 0
+    )
 )
 
 :: Load selected provider data
@@ -58,10 +62,20 @@ if "!API_KEY!"=="" (
     exit /b 1
 )
 
-:: Show model selection menu
-call :ShowModelMenu
-if errorlevel 1 (
-    exit /b 0
+:: Show model selection menu (or use CC_MODEL for non-interactive)
+if defined CC_MODEL (
+    set "MODEL_CHOICE=%CC_MODEL%"
+    call :SelectModel
+    if errorlevel 1 (
+        echo [ERROR] Failed to select model
+        pause
+        exit /b 1
+    )
+) else (
+    call :ShowModelMenu
+    if errorlevel 1 (
+        exit /b 0
+    )
 )
 
 :: Launch
@@ -78,7 +92,7 @@ set "TEMP_CONFIG=%TEMP%\cc_config_%RANDOM%.bat"
 
 :: Use PowerShell inline to parse JSON and generate batch variables
 :: The script writes SET commands to a temp file which is then called
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop';$p='%CC_CONFIG_FILE%';$j=Get-Content $p -Raw -Encoding UTF8|ConvertFrom-Json;$o=@();$o+='SET PROVIDER_COUNT='+$j.providers.Count;for($i=0;$i -lt $j.providers.Count;$i++){$pr=$j.providers[$i];$x=$i+1;$o+='SET PROVIDER_NAME_'+$x+'='+$pr.name;$o+='SET PROVIDER_DESC_'+$x+'='+$pr.description;$o+='SET PROVIDER_BASEURL_'+$x+'='+$pr.baseUrl;$o+='SET PROVIDER_AUTHTYPE_'+$x+'='+$pr.authType;$o+='SET PROVIDER_ENVVAR_'+$x+'='+$pr.authTokenEnv;$apiKey=$pr.apiKey;if($apiKey){$apiKey=$apiKey -replace '\^','^^' -replace '&','^&' -replace '<','^<' -replace '>','^>' -replace '\|','^|' -replace '"','\"'};$o+='SET PROVIDER_APIKEY_'+$x+'='+$apiKey;$o+='SET PROVIDER_MODELCOUNT_'+$x+'='+$pr.models.Count;for($m=0;$m -lt $pr.models.Count;$m++){$md=$pr.models[$m];$y=$m+1;$o+='SET MODEL_NAME_'+$x+'_'+$y+'='+$md.name;$o+='SET MODEL_ID_'+$x+'_'+$y+'='+$md.model;$o+='SET MODEL_FAST_'+$x+'_'+$y+'='+$md.fastModel;$o+='SET MODEL_DESC_'+$x+'_'+$y+'='+$md.description}}$o|Out-File '%TEMP_CONFIG%' -Encoding UTF8" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop';$p='%CC_CONFIG_FILE%';$j=Get-Content -LiteralPath $p -Raw -Encoding UTF8|ConvertFrom-Json;$o=@();$dqS=[string][char]34;function esc($v){if($null -eq $v){''}else{([string]$v).Replace($dqS,$dqS+$dqS)}};$o+=('SET '+$dqS+'PROVIDER_COUNT='+$j.providers.Count+$dqS);for($i=0;$i -lt $j.providers.Count;$i++){$pr=$j.providers[$i];$x=$i+1;$o+=('SET '+$dqS+'PROVIDER_NAME_'+$x+'='+(esc $pr.name)+$dqS);$o+=('SET '+$dqS+'PROVIDER_DESC_'+$x+'='+(esc $pr.description)+$dqS);$o+=('SET '+$dqS+'PROVIDER_BASEURL_'+$x+'='+(esc $pr.baseUrl)+$dqS);$o+=('SET '+$dqS+'PROVIDER_AUTHTYPE_'+$x+'='+(esc $pr.authType)+$dqS);$o+=('SET '+$dqS+'PROVIDER_ENVVAR_'+$x+'='+(esc $pr.authTokenEnv)+$dqS);$o+=('SET '+$dqS+'PROVIDER_APIKEY_'+$x+'='+(esc $pr.apiKey)+$dqS);$o+=('SET '+$dqS+'PROVIDER_MODELCOUNT_'+$x+'='+$pr.models.Count+$dqS);for($m=0;$m -lt $pr.models.Count;$m++){$md=$pr.models[$m];$y=$m+1;$o+=('SET '+$dqS+'MODEL_NAME_'+$x+'_'+$y+'='+(esc $md.name)+$dqS);$o+=('SET '+$dqS+'MODEL_ID_'+$x+'_'+$y+'='+(esc $md.model)+$dqS);$o+=('SET '+$dqS+'MODEL_FAST_'+$x+'_'+$y+'='+(esc $md.fastModel)+$dqS);$o+=('SET '+$dqS+'MODEL_DESC_'+$x+'_'+$y+'='+(esc $md.description)+$dqS)}}$o|Out-File -LiteralPath '%TEMP_CONFIG%' -Encoding UTF8" >nul 2>&1
 
 if errorlevel 1 (
     echo [ERROR] Failed to parse cc-config.json
@@ -94,7 +108,11 @@ if not exist "%TEMP_CONFIG%" (
 
 :: Load the generated variables
 call "%TEMP_CONFIG%"
-del "%TEMP_CONFIG%"
+if /i "!CC_KEEP_TEMP!"=="1" (
+    echo [DIAG] Temp config kept: !TEMP_CONFIG!
+) else (
+    del "%TEMP_CONFIG%"
+)
 
 if not defined PROVIDER_COUNT (
     echo [ERROR] No providers found in configuration
@@ -179,6 +197,21 @@ if "!PROVIDER_NAME!"=="" (
     exit /b 1
 )
 
+:: Normalize BASE_URL (trim trailing "/" and optional trailing "/v1")
+if "!BASE_URL:~-1!"=="/" set "BASE_URL=!BASE_URL:~0,-1!"
+if /i "!BASE_URL:~-3!"=="/v1" set "BASE_URL=!BASE_URL:~0,-3!"
+if "!BASE_URL:~-1!"=="/" set "BASE_URL=!BASE_URL:~0,-1!"
+
+:: Normalize AUTH_TYPE and validate
+if /i "!AUTH_TYPE!"=="bearer" (
+    set "AUTH_TYPE=bearer"
+) else if /i "!AUTH_TYPE!"=="api_key" (
+    set "AUTH_TYPE=api_key"
+) else (
+    echo [ERROR] Invalid authType for !PROVIDER_NAME!: "!AUTH_TYPE!" ^(expected "bearer" or "api_key"^)
+    exit /b 1
+)
+
 echo [OK] Selected provider: !PROVIDER_NAME!
 exit /b 0
 
@@ -246,6 +279,29 @@ echo [OK] Selected model: !MODEL_NAME!
 exit /b 0
 
 :: ============================================
+:: Select model non-interactively (CC_MODEL)
+:: ============================================
+:SelectModel
+set /a max_model=!MODEL_COUNT!
+if not defined MODEL_CHOICE exit /b 1
+if "!MODEL_CHOICE!"=="" exit /b 1
+if "!MODEL_CHOICE!"=="0" exit /b 1
+
+set "VALID_MODEL="
+for /L %%j in (1,1,!max_model!) do (
+    if "!MODEL_CHOICE!"=="%%j" set "VALID_MODEL=1"
+)
+if not defined VALID_MODEL exit /b 1
+
+set "MODEL=!MODEL_ID_%PROVIDER_CHOICE%_%MODEL_CHOICE%!"
+set "FAST_MODEL=!MODEL_FAST_%PROVIDER_CHOICE%_%MODEL_CHOICE%!"
+set "MODEL_NAME=!MODEL_NAME_%PROVIDER_CHOICE%_%MODEL_CHOICE%!"
+if not defined MODEL exit /b 1
+
+echo [OK] Selected model: !MODEL_NAME!
+exit /b 0
+
+:: ============================================
 :: Check API Key
 :: ============================================
 :CheckApiKey
@@ -288,6 +344,13 @@ if "!API_KEY!"=="" (
     goto :CheckApiKey_End
 )
 
+:: Strip surrounding quotes if user pasted them
+if "!API_KEY:~0,1!"=="\"" (
+    if "!API_KEY:~-1!"=="\"" (
+        set "API_KEY=!API_KEY:~1,-1!"
+    )
+)
+
 echo [OK] API Key entered manually
 
 :CheckApiKey_End
@@ -311,18 +374,35 @@ echo ============================================
 echo.
 
 :: Set environment variables
-set ANTHROPIC_BASE_URL=!BASE_URL!
-set ANTHROPIC_MODEL=!MODEL!
-set ANTHROPIC_SMALL_FAST_MODEL=!FAST_MODEL!
-set CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
-set CLAUDE_CODE_SKIP_UPDATE_CHECK=1
+set "ANTHROPIC_BASE_URL=!BASE_URL!"
+set "ANTHROPIC_MODEL=!MODEL!"
+set "ANTHROPIC_SMALL_FAST_MODEL=!FAST_MODEL!"
+set "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+set "CLAUDE_CODE_SKIP_UPDATE_CHECK=1"
 
 if "!AUTH_TYPE!"=="bearer" (
-    set ANTHROPIC_AUTH_TOKEN=!API_KEY!
-    set ANTHROPIC_API_KEY=
+    set "ANTHROPIC_AUTH_TOKEN=!API_KEY!"
+    set "ANTHROPIC_API_KEY="
 ) else (
-    set ANTHROPIC_API_KEY=!API_KEY!
-    set ANTHROPIC_AUTH_TOKEN=
+    set "ANTHROPIC_API_KEY=!API_KEY!"
+    set "ANTHROPIC_AUTH_TOKEN="
+)
+
+if /i "!CC_DIAG!"=="1" (
+    call :CalcApiKeyDiag
+    echo.
+    echo [DIAG] AUTH_TYPE: !AUTH_TYPE!
+    echo [DIAG] ANTHROPIC_BASE_URL: !ANTHROPIC_BASE_URL!
+    echo [DIAG] ANTHROPIC_MODEL: !ANTHROPIC_MODEL!
+    echo [DIAG] ANTHROPIC_SMALL_FAST_MODEL: !ANTHROPIC_SMALL_FAST_MODEL!
+    if "!AUTH_TYPE!"=="bearer" (
+        echo [DIAG] ANTHROPIC_AUTH_TOKEN: !API_KEY_MASKED! ^(len=!API_KEY_LEN!^)
+        echo [DIAG] ANTHROPIC_API_KEY: ^(empty^)
+    ) else (
+        echo [DIAG] ANTHROPIC_API_KEY: !API_KEY_MASKED! ^(len=!API_KEY_LEN!^)
+        echo [DIAG] ANTHROPIC_AUTH_TOKEN: ^(empty^)
+    )
+    echo [DIAG] Set CC_DIAG=0 to skip this output.
 )
 
 echo.
@@ -331,4 +411,22 @@ echo.
 
 claude
 
+goto :eof
+
+:CalcApiKeyDiag
+set "API_KEY_LEN=0"
+set "API_KEY_MASKED="
+if not defined API_KEY goto :eof
+set "API_KEY_LEN_TMP=!API_KEY!"
+:CalcApiKeyDiag_Loop
+if defined API_KEY_LEN_TMP (
+    set "API_KEY_LEN_TMP=!API_KEY_LEN_TMP:~1!"
+    set /a API_KEY_LEN+=1
+    goto :CalcApiKeyDiag_Loop
+)
+if !API_KEY_LEN! GEQ 8 (
+    set "API_KEY_MASKED=!API_KEY:~0,4!****!API_KEY:~-4!"
+) else (
+    set "API_KEY_MASKED=****"
+)
 goto :eof

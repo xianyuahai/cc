@@ -45,27 +45,41 @@ echo [OK] cc.bat copied successfully
 
 set "SRC_CONFIG=%~dp0cc-config.json"
 set "SRC_DEMO=%~dp0demo-cc-config.json"
+set "DEST_CONFIG=!CLAUDE_DIR!\cc-config.json"
+set "CONFIG_SOURCE="
 if exist "!SRC_CONFIG!" (
-    echo [+] Copying cc-config.json to !CLAUDE_DIR!...
-    copy "!SRC_CONFIG!" "!CLAUDE_DIR!\cc-config.json" >nul
-    if errorlevel 1 (
-        echo [ERROR] Failed to copy cc-config.json
-        pause
-        exit /b 1
-    )
-    echo [OK] cc-config.json copied successfully
+    set "CONFIG_SOURCE=!SRC_CONFIG!"
 ) else if exist "!SRC_DEMO!" (
-    echo [INFO] cc-config.json not found, using demo-cc-config.json
-    copy "!SRC_DEMO!" "!CLAUDE_DIR!\cc-config.json" >nul
-    if errorlevel 1 (
-        echo [ERROR] Failed to copy demo-cc-config.json
-        pause
-        exit /b 1
-    )
-    echo [OK] demo-cc-config.json copied as cc-config.json
-) else (
+    set "CONFIG_SOURCE=!SRC_DEMO!"
+)
+
+if not defined CONFIG_SOURCE (
     echo [WARN] No cc-config.json or demo-cc-config.json found
-    echo [INFO] You can create %USERPROFILE%\.claude\cc-config.json manually
+    echo [INFO] You can create !DEST_CONFIG! manually
+) else (
+    set "OVERWRITE_CONFIG=1"
+    if exist "!DEST_CONFIG!" (
+        echo.
+        set "REPLACE_CFG="
+        set /p REPLACE_CFG="Config already exists at !DEST_CONFIG!. Replace it? (y/N): "
+        if /i not "!REPLACE_CFG!"=="y" set "OVERWRITE_CONFIG="
+    )
+
+    if defined OVERWRITE_CONFIG (
+        if /i "!CONFIG_SOURCE!"=="!SRC_DEMO!" (
+            echo [INFO] cc-config.json not found, using demo-cc-config.json
+        )
+        echo [+] Copying config to !DEST_CONFIG!...
+        copy "!CONFIG_SOURCE!" "!DEST_CONFIG!" >nul
+        if errorlevel 1 (
+            echo [ERROR] Failed to copy config
+            pause
+            exit /b 1
+        )
+        echo [OK] Config installed: !DEST_CONFIG!
+    ) else (
+        echo [INFO] Kept existing config: !DEST_CONFIG!
+    )
 )
 
 echo.
