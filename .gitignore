@@ -1,0 +1,12 @@
+# Claude Code Launcher
+# API Keys - DO NOT COMMIT
+cc-api-keys.json
+
+# User-specific config overrides
+cc-config.local.json
+
+# Logs
+*.log
+
+# PowerShell history
+*.ps1.history
