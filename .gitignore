@@ -10,3 +10,6 @@ cc-config.local.json
 
 # PowerShell history
 *.ps1.history
+
+# Plans
+.sisyphus/

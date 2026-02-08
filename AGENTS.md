@@ -2,15 +2,13 @@
 
 ## Project Overview
 
-PowerShell/Batch launcher for Claude Code supporting multiple API providers (OpenRouter, DeepSeek, Z.ai, Anthropic, etc.)
+Windows Batch launcher for Claude Code supporting multiple API providers (OpenRouter, DeepSeek, Z.ai, Anthropic, etc.)
 
 ## Project Structure
 
 ```
 .
-├── cc.ps1              # Main PowerShell launcher script
-├── cc.bat              # Windows batch alternative
-├── cc-profile.ps1      # PowerShell $PROFILE function
+├── cc.bat              # Main Windows batch launcher script
 ├── cc-config.json      # Provider/model configuration
 ├── cc-api-keys.json    # API keys (DO NOT COMMIT - gitignored)
 ├── cc-README.md        # Documentation
@@ -21,43 +19,34 @@ PowerShell/Batch launcher for Claude Code supporting multiple API providers (Ope
 
 **This project has no formal build system.**
 
-Since this is a PowerShell/Batch project:
+Since this is a Windows Batch project:
 
-```powershell
-# Syntax check PowerShell scripts
-Get-Command .
-cc.ps1
-# Or run with strict mode
-powershell -File cc.ps1
+```cmd
+# Test the batch script (syntax check)
+cc.bat /?
 
-# Test individual functions (load in PowerShell)
-. .\cc-profile.ps1
-cc  # Run the launcher
+# Run the launcher
+cc.bat
 
-# No linting configured - follow PowerShell best practices
+# No linting configured - follow Batch best practices
 ```
 
 ## Code Style Guidelines
 
-### PowerShell
+### Batch Script
 
-- **Encoding**: Always use UTF-8 (`-Encoding UTF8`)
-- **Strict Mode**: Prefer strict typing, use `[CmdletBinding()]`
-- **Error Handling**: Use `try/catch` with descriptive messages
-- **Output**: Use `Write-Host` with color coding for user feedback
-- **Colors**: Follow existing pattern:
-  - Green: Success/OK
-  - Yellow: Warnings
-  - Red: Errors
-  - Cyan: Headers/Info
-  - Gray: Secondary text
+- **Encoding**: Use UTF-8 with BOM or ensure `chcp 65001` for UTF-8 support
+- **Strict Mode**: Use `setlocal EnableDelayedExpansion` for variable handling
+- **Error Handling**: Check exit codes with `if errorlevel 1` and use descriptive error messages
+- **Output**: Use `echo` with labels like `[OK]`, `[ERROR]`, `[INFO]`, `[WARN]`
+- **Labels**: Use `:LabelName` format with descriptive names (e.g., `:OpenRouter`, `:GetKey`)
 
 ### Naming Conventions
 
-- **Functions**: `Verb-Noun` format (PowerShell standard), e.g., `Select-Provider`
-- **Variables**: camelCase for local, UPPER_CASE for constants/env vars
-- **Parameters**: PascalCase
+- **Variables**: UPPER_CASE for constants and environment-related, camelCase for local
+- **Labels**: PascalCase with descriptive names (e.g., `:GetKey`, `:ShowConfig`)
 - **File names**: kebab-case (e.g., `cc-config.json`)
+- **Environment variables**: UPPER_CASE (e.g., `ANTHROPIC_BASE_URL`)
 
 ### JSON Configuration
 
@@ -68,27 +57,26 @@ cc  # Run the launcher
 
 ### Error Handling Pattern
 
-```powershell
-try {
-    $config = Get-Content $Path -Raw -Encoding UTF8 | ConvertFrom-Json
-} catch {
-    Write-Host "[ERROR] Failed to load: $_" -ForegroundColor Red
-    return $null
-}
+```batch
+if not exist "%~dp0cc-config.json" (
+    echo [ERROR] Configuration file not found
+    pause
+    exit /b 1
+)
 ```
 
 ### Security Requirements
 
 - **NEVER commit `cc-api-keys.json`** - contains API keys
 - Read API keys from environment variables or secure config files
-- Always check for null/empty values before using API keys
-- Use `Read-Host -MaskInput` for password input
+- Always check for empty values before using API keys
+- Use `set /p` for user input, consider masking for sensitive data
 
 ### Documentation Standards
 
-- PowerShell files: Include `.SYNOPSIS` and `.DESCRIPTION` help
-- Comments: Use `# ` prefix (space after hash)
-- Headers: Use box-drawing characters for visual separation
+- Batch files: Include header comments with `::` or `REM`
+- Comments: Use `:: ` prefix for block comments, `REM ` for inline
+- Headers: Use ASCII box drawing for visual separation
 - Messages: Support both Chinese and English where appropriate
 
 ### Environment Variables
@@ -102,14 +90,14 @@ Standard variables used across the project:
 ## Modification Guidelines
 
 - **Adding new provider**: Edit `cc-config.json`, follow existing provider structure
-- **Modifying UI**: Update both `cc.ps1` and `cc.bat` for consistency
-- **Config changes**: Update all three scripts (ps1, bat, profile) if changing config format
-- **Test after changes**: Run `.
-cc.ps1` and verify provider selection flow works
+- **Modifying UI**: Update `cc.bat` menu options and labels
+- **Config changes**: Update both `cc.bat` and `cc-config.json` if changing config format
+- **Test after changes**: Run `cc.bat` and verify provider selection flow works
 
 ## Important Notes
 
-- No package managers (npm/pip/cargo) - pure PowerShell/Batch
+- No package managers (npm/pip/cargo) - pure Windows Batch
 - No automated tests - manual testing required
-- Cross-platform: PowerShell Core compatible
+- Windows-only: Designed for CMD.exe and Windows Terminal
 - Git ignore: `cc-api-keys.json`, `*.log`, local configs
+- UTF-8 support: Script sets `chcp 65001` for Unicode compatibility
