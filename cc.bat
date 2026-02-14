@@ -10,23 +10,22 @@ echo      Claude Code Universal Launcher v3.0
 echo ============================================
 echo.
 
-:: Find config file (current directory first, then global)
-set "CC_CONFIG_FILE="
-set "CC_CONFIG_DIR=%USERPROFILE%\.claude"
-if exist "cc-config.json" (
-    set "CC_CONFIG_FILE=%CD%\cc-config.json"
-    echo [INFO] Using local config: !CC_CONFIG_FILE!
-) else if exist "%CC_CONFIG_DIR%\cc-config.json" (
-    set "CC_CONFIG_FILE=%CC_CONFIG_DIR%\cc-config.json"
-    echo [INFO] Using global config: !CC_CONFIG_FILE!
-)
+:: Config and keys directory
+set "CONFIG_DIR=%USERPROFILE%\.config\cc"
 
-if not defined CC_CONFIG_FILE (
-    echo [ERROR] Configuration file not found.
-    echo Please create cc-config.json in current directory or %USERPROFILE%\.claude\
+:: Find config file
+set "CC_CONFIG_FILE=%CONFIG_DIR%\cc-config.json"
+if not exist "%CC_CONFIG_FILE%" (
+    echo [ERROR] Configuration file not found: %CC_CONFIG_FILE%
+    echo Please run install.bat to install the configuration
     pause
     exit /b 1
 )
+
+echo [INFO] Using config: %CC_CONFIG_FILE%
+
+:: Keys file location
+set "KEYS_FILE=%CONFIG_DIR%\cc-keys.json"
 
 :: Load configuration from JSON
 call :LoadConfig
@@ -92,7 +91,7 @@ set "TEMP_CONFIG=%TEMP%\cc_config_%RANDOM%.bat"
 
 :: Use PowerShell inline to parse JSON and generate batch variables
 :: The script writes SET commands to a temp file which is then called
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop';$p='%CC_CONFIG_FILE%';$j=Get-Content -LiteralPath $p -Raw -Encoding UTF8|ConvertFrom-Json;$o=@();$dqS=[string][char]34;function esc($v){if($null -eq $v){''}else{([string]$v).Replace($dqS,$dqS+$dqS)}};$o+=('SET '+$dqS+'PROVIDER_COUNT='+$j.providers.Count+$dqS);for($i=0;$i -lt $j.providers.Count;$i++){$pr=$j.providers[$i];$x=$i+1;$o+=('SET '+$dqS+'PROVIDER_NAME_'+$x+'='+(esc $pr.name)+$dqS);$o+=('SET '+$dqS+'PROVIDER_DESC_'+$x+'='+(esc $pr.description)+$dqS);$o+=('SET '+$dqS+'PROVIDER_BASEURL_'+$x+'='+(esc $pr.baseUrl)+$dqS);$o+=('SET '+$dqS+'PROVIDER_AUTHTYPE_'+$x+'='+(esc $pr.authType)+$dqS);$o+=('SET '+$dqS+'PROVIDER_ENVVAR_'+$x+'='+(esc $pr.authTokenEnv)+$dqS);$o+=('SET '+$dqS+'PROVIDER_APIKEY_'+$x+'='+(esc $pr.apiKey)+$dqS);$o+=('SET '+$dqS+'PROVIDER_MODELCOUNT_'+$x+'='+$pr.models.Count+$dqS);for($m=0;$m -lt $pr.models.Count;$m++){$md=$pr.models[$m];$y=$m+1;$o+=('SET '+$dqS+'MODEL_NAME_'+$x+'_'+$y+'='+(esc $md.name)+$dqS);$o+=('SET '+$dqS+'MODEL_ID_'+$x+'_'+$y+'='+(esc $md.model)+$dqS);$o+=('SET '+$dqS+'MODEL_FAST_'+$x+'_'+$y+'='+(esc $md.fastModel)+$dqS);$o+=('SET '+$dqS+'MODEL_DESC_'+$x+'_'+$y+'='+(esc $md.description)+$dqS)}}$o|Out-File -LiteralPath '%TEMP_CONFIG%' -Encoding UTF8" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop';$p='%CC_CONFIG_FILE%';$j=Get-Content -LiteralPath $p -Raw -Encoding UTF8|ConvertFrom-Json;$o=@();$dqS=[string][char]34;function esc($v){if($null -eq $v){''}else{([string]$v).Replace($dqS,$dqS+$dqS)}};$o+=('SET '+$dqS+'PROVIDER_COUNT='+$j.providers.Count+$dqS);for($i=0;$i -lt $j.providers.Count;$i++){$pr=$j.providers[$i];$x=$i+1;$o+=('SET '+$dqS+'PROVIDER_NAME_'+$x+'='+(esc $pr.name)+$dqS);$o+=('SET '+$dqS+'PROVIDER_DESC_'+$x+'='+(esc $pr.description)+$dqS);$o+=('SET '+$dqS+'PROVIDER_BASEURL_'+$x+'='+(esc $pr.baseUrl)+$dqS);$o+=('SET '+$dqS+'PROVIDER_AUTHTYPE_'+$x+'='+(esc $pr.authType)+$dqS);$o+=('SET '+$dqS+'PROVIDER_ENVVAR_'+$x+'='+(esc $pr.authTokenEnv)+$dqS);$o+=('SET '+$dqS+'PROVIDER_MODELCOUNT_'+$x+'='+$pr.models.Count+$dqS);for($m=0;$m -lt $pr.models.Count;$m++){$md=$pr.models[$m];$y=$m+1;$o+=('SET '+$dqS+'MODEL_NAME_'+$x+'_'+$y+'='+(esc $md.name)+$dqS);$o+=('SET '+$dqS+'MODEL_ID_'+$x+'_'+$y+'='+(esc $md.model)+$dqS);$o+=('SET '+$dqS+'MODEL_FAST_'+$x+'_'+$y+'='+(esc $md.fastModel)+$dqS);$o+=('SET '+$dqS+'MODEL_DESC_'+$x+'_'+$y+'='+(esc $md.description)+$dqS)}}$o|Out-File -LiteralPath '%TEMP_CONFIG%' -Encoding UTF8" >nul 2>&1
 
 if errorlevel 1 (
     echo [ERROR] Failed to parse cc-config.json
@@ -185,7 +184,6 @@ set "BASE_URL=!PROVIDER_BASEURL_%SELECTED_IDX%!"
 set "AUTH_TYPE=!PROVIDER_AUTHTYPE_%SELECTED_IDX%!"
 set "ENV_VAR=!PROVIDER_ENVVAR_%SELECTED_IDX%!"
 set "MODEL_COUNT=!PROVIDER_MODELCOUNT_%SELECTED_IDX%!"
-set "PROVIDER_APIKEY=!PROVIDER_APIKEY_%SELECTED_IDX%!"
 
 if not defined PROVIDER_NAME (
     echo [ERROR] Provider data not found for index !SELECTED_IDX!
@@ -311,16 +309,20 @@ echo [INFO] Checking API Key for !PROVIDER_NAME!...
 :: Initialize API_KEY
 set "API_KEY="
 
-:: Step 1: Use API key from cc-config.json (PROVIDER_APIKEY_!SELECTED_IDX!)
-if not "!PROVIDER_APIKEY!"=="" (
-    set "API_KEY=!PROVIDER_APIKEY!"
-    echo [OK] API Key loaded from cc-config.json
-    goto :CheckApiKey_End
+:: Step 1: Read from keys file
+if exist "%KEYS_FILE%" (
+    for /f "delims=" %%k in ('powershell -NoProfile -Command "$j=Get-Content -LiteralPath ''%KEYS_FILE%'' -Raw -Encoding UTF8|ConvertFrom-Json; $v=$j.''%ENV_VAR%''; if($v) { Write-Output $v }" 2^>nul') do (
+        set "API_KEY=%%k"
+    )
+    if defined API_KEY (
+        if not "!API_KEY!"=="" (
+            echo [OK] API Key loaded from keys file
+            goto :CheckApiKey_End
+        )
+    )
 )
 
 :: Step 2: Check environment variable
-:: Use CALL to dynamically expand the environment variable name
-:: First call expands %ENV_VAR% to the variable name, second call expands the actual variable
 call set "API_KEY_TEMP=%%%ENV_VAR%%%"
 if defined API_KEY_TEMP (
     if not "!API_KEY_TEMP!"=="" (
@@ -332,10 +334,10 @@ if defined API_KEY_TEMP (
 )
 set "API_KEY_TEMP="
 
-:: Step 3: Prompt user
-echo [WARN] API Key not found in cc-config.json or environment variable
+:: Step 3: Prompt user and save to keys file
+echo [WARN] API Key not found in keys file or environment variable
 echo.
-echo Please enter your API Key for !PROVIDER_NAME!:
+echo Please enter your API Key for !PROVIDER_NAME! (!ENV_VAR!):
 set /p "API_KEY=> "
 
 if "!API_KEY!"=="" (
@@ -351,9 +353,27 @@ if "!API_KEY:~0,1!"=="\"" (
     )
 )
 
-echo [OK] API Key entered manually
+:: Save to keys file
+call :SaveKeyToFile
+echo [OK] API Key saved to keys file
 
 :CheckApiKey_End
+goto :eof
+
+:: ============================================
+:: Save API key to keys file
+:: ============================================
+:SaveKeyToFile
+:: Create keys file if not exists
+if not exist "%KEYS_FILE%" (
+    mkdir "%CONFIG_DIR%" 2>nul
+    echo {} > "%KEYS_FILE%"
+    attrib +H "%KEYS_FILE%" 2>nul
+)
+
+:: Update keys file using PowerShell
+powershell -NoProfile -Command "$f='%KEYS_FILE%'; $j=Get-Content -LiteralPath $f -Raw -Encoding UTF8|ConvertFrom-Json; $j.'%ENV_VAR%'='!API_KEY!'; ConvertTo-Json $j -Depth 10 | Set-Content -LiteralPath $f -Encoding UTF8" >nul 2>&1
+attrib +H "%KEYS_FILE%" 2>nul
 goto :eof
 
 :: ============================================
