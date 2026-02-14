@@ -82,44 +82,33 @@ else
     exit 1
 fi
 
-# Copy config file
-SRC_CONFIG="$SCRIPT_DIR/cc-config.json"
+# Copy config file from demo template
 SRC_DEMO="$SCRIPT_DIR/demo-cc-config.json"
 DEST_CONFIG="$CONFIG_DIR/cc-config.json"
-CONFIG_SOURCE=""
 
-if [[ -f "$SRC_CONFIG" ]]; then
-    CONFIG_SOURCE="$SRC_CONFIG"
-elif [[ -f "$SRC_DEMO" ]]; then
-    CONFIG_SOURCE="$SRC_DEMO"
+if [[ ! -f "$SRC_DEMO" ]]; then
+    echo -e "${RED}[ERROR]${NC} demo-cc-config.json not found in $SCRIPT_DIR"
+    exit 1
 fi
 
-if [[ -z "$CONFIG_SOURCE" ]]; then
-    echo -e "${YELLOW}[WARN]${NC} No cc-config.json or demo-cc-config.json found"
-    echo -e "${BLUE}[INFO]${NC} You can create $DEST_CONFIG manually"
-else
-    OVERWRITE_CONFIG=true
-    if [[ -f "$DEST_CONFIG" ]]; then
-        echo ""
-        read -p "Config already exists at $DEST_CONFIG. Replace it? (y/N): " REPLACE_CFG
-        if [[ ! "$REPLACE_CFG" =~ ^[Yy]$ ]]; then
-            OVERWRITE_CONFIG=false
-        fi
+OVERWRITE_CONFIG=true
+if [[ -f "$DEST_CONFIG" ]]; then
+    echo ""
+    read -p "Config already exists at $DEST_CONFIG. Replace it? (y/N): " REPLACE_CFG
+    if [[ ! "$REPLACE_CFG" =~ ^[Yy]$ ]]; then
+        OVERWRITE_CONFIG=false
     fi
+fi
 
-    if $OVERWRITE_CONFIG; then
-        if [[ "$CONFIG_SOURCE" == "$SRC_DEMO" ]]; then
-            echo -e "${BLUE}[INFO]${NC} cc-config.json not found, using demo-cc-config.json"
-        fi
-        echo -e "${GREEN}[+]${NC} Copying config to $DEST_CONFIG..."
-        cp "$CONFIG_SOURCE" "$DEST_CONFIG" || {
-            echo -e "${RED}[ERROR]${NC} Failed to copy config"
-            exit 1
-        }
-        echo -e "${GREEN}[OK]${NC} Config installed: $DEST_CONFIG"
-    else
-        echo -e "${BLUE}[INFO]${NC} Kept existing config: $DEST_CONFIG"
-    fi
+if $OVERWRITE_CONFIG; then
+    echo -e "${GREEN}[+]${NC} Copying config to $DEST_CONFIG..."
+    cp "$SRC_DEMO" "$DEST_CONFIG" || {
+        echo -e "${RED}[ERROR]${NC} Failed to copy config"
+        exit 1
+    }
+    echo -e "${GREEN}[OK]${NC} Config installed: $DEST_CONFIG"
+else
+    echo -e "${BLUE}[INFO]${NC} Kept existing config: $DEST_CONFIG"
 fi
 
 # Copy keys file template (only if not exists)

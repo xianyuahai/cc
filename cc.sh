@@ -29,23 +29,14 @@ KEYS_FILE="$CONFIG_DIR/cc-keys.json"
 # Find configuration file
 # ============================================
 find_config() {
-    local config_file=""
-    local global_config_dir="$HOME/.claude"
-    
-    if [[ -f "cc-config.json" ]]; then
-        config_file="$(pwd)/cc-config.json"
-        echo -e "${GREEN}[INFO]${NC} Using local config: $config_file" >&2
-    elif [[ -f "$global_config_dir/cc-config.json" ]]; then
-        config_file="$global_config_dir/cc-config.json"
-        echo -e "${GREEN}[INFO]${NC} Using global config: $config_file" >&2
-    fi
-    
-    if [[ -z "$config_file" ]]; then
-        echo -e "${RED}[ERROR]${NC} Configuration file not found." >&2
-        echo "Please create cc-config.json in current directory or $global_config_dir/" >&2
+    local config_file="$CONFIG_DIR/cc-config.json"
+
+    if [[ ! -f "$config_file" ]]; then
+        echo -e "${RED}[ERROR]${NC} Configuration file not found: $config_file" >&2
+        echo "Please run ./install.sh to install the configuration" >&2
         exit 1
     fi
-    
+
     echo "$config_file"
 }
 

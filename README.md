@@ -19,7 +19,6 @@
 **配置文件位置：**
 - **Windows**: `%USERPROFILE%\.config\cc\cc-config.json`
 - **Linux/macOS**: `~/.config/cc/cc-config.json`
-- 项目目录下的 `cc-config.json`（优先）
 
 **密钥文件位置：**
 - **Windows**: `%USERPROFILE%\.config\cc\cc-keys.json`
@@ -100,14 +99,14 @@ chmod +x uninstall.sh
 chmod +x cc.sh
 sudo cp cc.sh /usr/local/bin/cc
 
+# 创建配置目录
+mkdir -p ~/.config/cc
+cp demo-cc-config.json ~/.config/cc/cc-config.json
+cp demo-cc-keys.json ~/.config/cc/cc-keys.json
+
 # 然后可以直接使用
 cc
 ```
-
-#### 配置文件位置
-
-- 项目目录：`./cc-config.json`（优先）
-- 全局配置：`~/.config/cc/cc-config.json`
 
 #### 创建全局配置目录（手动）
 

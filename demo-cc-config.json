@@ -1,12 +1,53 @@
 {
   "providers": [
     {
+      "name": "Z.ai",
+      "description": "智谱 AI (Z.ai)",
+      "baseUrl": "https://api.z.ai/api/anthropic",
+      "authType": "bearer",
+      "authTokenEnv": "ZAI_API_KEY",
+      "models": [
+        {
+          "name": "GLM-4.7",
+          "model": "z-ai/glm-4.7",
+          "fastModel": "z-ai/glm-4.7-flash",
+          "description": "智谱大模型"
+        },
+        {
+          "name": "GLM-4.7 Flash",
+          "model": "z-ai/glm-4.7-flash",
+          "fastModel": "z-ai/glm-4.7-flash",
+          "description": "轻量快速"
+        }
+      ]
+    },
+    {
+      "name": "DeepSeek Official",
+      "description": "DeepSeek 官方 API",
+      "baseUrl": "https://api.deepseek.com/anthropic",
+      "authType": "bearer",
+      "authTokenEnv": "DEEPSEEK_API_KEY",
+      "models": [
+        {
+          "name": "DeepSeek Chat",
+          "model": "deepseek-chat",
+          "fastModel": "deepseek-chat",
+          "description": "通用对话"
+        },
+        {
+          "name": "DeepSeek Reasoner",
+          "model": "deepseek-reasoner",
+          "fastModel": "deepseek-reasoner",
+          "description": "推理模型"
+        }
+      ]
+    },
+    {
       "name": "OpenRouter",
       "description": "OpenRouter - 多模型聚合服务",
       "baseUrl": "https://openrouter.ai/api",
       "authType": "bearer",
       "authTokenEnv": "OPENROUTER_API_KEY",
-      "apiKey": "",
       "models": [
         {
           "name": "Kimi K2.5",
@@ -15,15 +56,15 @@
           "description": "KIMI模型"
         },
         {
-          "name": "GLM 4.7",
-          "model": "z-ai/glm-4.7",
-          "fastModel": "z-ai/glm-4.7",
+          "name": "GLM 5",
+          "model": "z-ai/glm-5",
+          "fastModel": "z-ai/glm-5",
           "description": "智谱GLM模型"
         },
         {
-          "name": "MiniMax M2.1",
-          "model": "minimax/minimax-m2.1",
-          "fastModel": "minimax/minimax-m2.1",
+          "name": "MiniMax M2.5",
+          "model": "minimax/minimax-m2.5",
+          "fastModel": "minimax/minimax-m2.5",
           "description": "MiniMax大模型"
         },
         {
@@ -59,56 +100,11 @@
       ]
     },
     {
-      "name": "DeepSeek Official",
-      "description": "DeepSeek 官方 API",
-      "baseUrl": "https://api.deepseek.com/anthropic",
-      "authType": "bearer",
-      "authTokenEnv": "DEEPSEEK_API_KEY",
-      "apiKey": "",
-      "models": [
-        {
-          "name": "DeepSeek Chat",
-          "model": "deepseek-chat",
-          "fastModel": "deepseek-chat",
-          "description": "通用对话"
-        },
-        {
-          "name": "DeepSeek Reasoner",
-          "model": "deepseek-reasoner",
-          "fastModel": "deepseek-reasoner",
-          "description": "推理模型"
-        }
-      ]
-    },
-    {
-      "name": "Z.ai",
-      "description": "智谱 AI (Z.ai)",
-      "baseUrl": "https://api.z.ai/api/anthropic",
-      "authType": "bearer",
-      "authTokenEnv": "ZAI_API_KEY",
-      "apiKey": "",
-      "models": [
-        {
-          "name": "GLM-4.7",
-          "model": "z-ai/glm-4.7",
-          "fastModel": "z-ai/glm-4.7-flash",
-          "description": "智谱大模型"
-        },
-        {
-          "name": "GLM-4.7 Flash",
-          "model": "z-ai/glm-4.7-flash",
-          "fastModel": "z-ai/glm-4.7-flash",
-          "description": "轻量快速"
-        }
-      ]
-    },
-    {
       "name": "Anthropic Official",
       "description": "Anthropic 官方 API",
       "baseUrl": "https://api.anthropic.com",
       "authType": "api_key",
       "authTokenEnv": "ANTHROPIC_API_KEY",
-      "apiKey": "",
       "models": [
         {
           "name": "Claude 3.7 Sonnet",
@@ -136,7 +132,6 @@
       "baseUrl": "http://localhost:8080/v1",
       "authType": "bearer",
       "authTokenEnv": "LOCAL_API_KEY",
-      "apiKey": "",
       "models": [
         {
           "name": "Local Model",
