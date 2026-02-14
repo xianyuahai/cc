@@ -22,8 +22,6 @@ if not exist "%CC_CONFIG_FILE%" (
     exit /b 1
 )
 
-echo [INFO] Using config: %CC_CONFIG_FILE%
-
 :: Keys file location
 set "KEYS_FILE=%CONFIG_DIR%\cc-keys.json"
 
@@ -332,7 +330,7 @@ set "API_KEY="
 
 :: Step 1: Read from keys file
 if exist "%KEYS_FILE%" (
-    for /f "delims=" %%k in ('powershell -NoProfile -Command "$j=Get-Content -LiteralPath ''%KEYS_FILE%'' -Raw -Encoding UTF8|ConvertFrom-Json; $v=$j.''%ENV_VAR%''; if($v) { Write-Output $v }" 2^>nul') do (
+    for /f "delims=" %%k in ('powershell -NoProfile -Command "$j=Get-Content -LiteralPath '%KEYS_FILE%' -Raw -Encoding UTF8|ConvertFrom-Json; $v=$j.'%ENV_VAR%'; if($v) { Write-Output $v }" 2^>nul') do (
         set "API_KEY=%%k"
     )
     if defined API_KEY (
@@ -359,9 +357,18 @@ set "API_KEY_TEMP="
 echo [WARN] API Key not found in keys file or environment variable
 echo.
 echo Please enter your API Key for !PROVIDER_NAME! (!ENV_VAR!):
-set /p "API_KEY=> "
+
+:: Use PowerShell to read input with asterisk masking (like Linux stty -echo)
+set "API_KEY="
+set "TEMP_INPUT_FILE=%TEMP%\cc_input_%RANDOM%.txt"
+powershell -NoProfile -Command "$p = Read-Host -AsSecureString; $b = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($p); $v = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($b); [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b); Out-File -LiteralPath '%TEMP_INPUT_FILE%' -Encoding UTF8 -InputObject $v" 2>nul
+if exist "%TEMP_INPUT_FILE%" (
+    set /p API_KEY=<"%TEMP_INPUT_FILE%"
+    del "%TEMP_INPUT_FILE%" 2>nul
+)
 
 if "!API_KEY!"=="" (
+    echo.
     echo [WARN] API Key was empty
     set "API_KEY="
     goto :CheckApiKey_End
@@ -449,6 +456,16 @@ if /i "!CC_DIAG!"=="1" (
 echo.
 echo [+] Starting Claude Code...
 echo.
+
+:: Check if claude command exists
+where claude >nul 2>&1
+if errorlevel 1 (
+    echo [ERROR] 'claude' command not found.
+    echo Please install Claude Code CLI first:
+    echo   npm install -g @anthropic-ai/claude-code
+    pause
+    exit /b 1
+)
 
 claude
 
