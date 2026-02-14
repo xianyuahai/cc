@@ -1,6 +1,9 @@
 # Claude Code Launcher
 # API Keys - DO NOT COMMIT
 cc-config.json
+!demo-cc-config.json
+cc-keys.json
+!demo-cc-keys.json
 
 # User-specific config overrides
 .claude/

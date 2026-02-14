@@ -1,26 +1,39 @@
 # Claude Code 通用启动器 v3.0
 
-支持多服务商的 Claude Code 启动脚本，支持 OpenRouter、DeepSeek 官方、Z.ai、Anthropic 官方等多种 API 服务。
+支持多服务商的 Claude Code 启动脚本，支持 Windows、Linux 和 macOS。支持 OpenRouter、DeepSeek 官方、Z.ai、Anthropic 官方等多种 API 服务。
 
 ## 📁 文件说明
 
 | 文件 | 说明 |
 |------|------|
-| `install.bat` | 安装脚本（将 cc.bat 安装到系统 PATH） |
-| `uninstall.bat` | 卸载脚本 |
 | `cc.bat` | Windows 批处理启动脚本 |
-| `cc-config.json` | 服务商、模型、API Key 配置文件（可按项目/全局放置） |
-| `demo-cc-config.json` | 示例配置（用于生成你的 cc-config.json） |
+| `cc.sh` | Linux/macOS Bash 启动脚本 |
+| `cc-config.json` | 服务商、模型配置文件（不含 API Key） |
+| `install.bat` | Windows 安装脚本 |
+| `uninstall.bat` | Windows 卸载脚本 |
+| `install.sh` | Linux/macOS 安装脚本 |
+| `demo-cc-config.json` | 示例配置模板 |
+| `demo-cc-keys.json` | 密钥文件模板 |
 
-**安装后配置文件位置：**
-- 配置目录：`%USERPROFILE%\.claude\`
-- `cc-config.json`：全局配置（推荐把 API Key 放在这里，不要提交到 Git）
+**配置文件位置：**
+- **Windows**: `%USERPROFILE%\.claude\cc-config.json`
+- **Linux/macOS**: `$HOME/.claude/cc-config.json`
+- 项目目录下的 `cc-config.json`（优先）
+
+**密钥文件位置：**
+- **Windows**: `%USERPROFILE%\.claude\cc-keys.json`
+- **Linux/macOS**: `~/.claude/cc-keys.json`
+- 首次运行时自动创建，或从 `demo-cc-keys.json` 复制
+
+**安全提示**: 密钥文件已添加到 `.gitignore`，不会被提交到 Git
 
 ---
 
-## 🚀 安装
+## 🚀 安装与使用
 
-### 首次安装
+### Windows
+
+#### 首次安装
 
 ```cmd
 # 以管理员身份运行 install.bat
@@ -35,27 +48,66 @@ install.bat
 4. 复制 `cc-config.json` 到 `%USERPROFILE%\.claude\cc-config.json`（若缺失则回退用 `demo-cc-config.json`）
 5. 将 `%USERPROFILE%\.local\bin` 添加到用户 PATH
 
-### 使用
+#### 使用
 
 ```cmd
 # 安装后，在任意位置运行
 cc
 
 # 或直接运行 cc.bat
-cc
+cc.bat
 ```
 
-### 卸载
+#### 卸载
 
 ```cmd
 # 运行 uninstall.bat
 uninstall.bat
 ```
 
-卸载时会：
-1. 删除 `%USERPROFILE%\.local\bin\cc.bat`
-2. 在删除 `%USERPROFILE%\.claude\cc-config.json` 前询问是否删除（默认不删）
-3. 在从用户 PATH 移除 `%USERPROFILE%\.local\bin` 前询问是否移除（默认不移除）
+---
+
+### Linux / macOS
+
+#### 安装（推荐）
+
+```bash
+# 方法1：使用安装脚本（推荐）
+chmod +x install.sh
+./install.sh
+
+# 安装脚本会自动：
+# 1. 创建 ~/.local/bin 目录（或 /usr/local/bin）
+# 2. 复制 cc.sh 为 ~/.local/bin/cc
+# 3. 创建 ~/.claude 目录
+# 4. 复制配置文件到 ~/.claude/cc-config.json
+# 5. 添加到 PATH（修改 ~/.bashrc 或 ~/.zshrc）
+```
+
+#### 手动安装
+
+```bash
+# 方法2：手动安装到系统 PATH
+chmod +x cc.sh
+sudo cp cc.sh /usr/local/bin/cc
+
+# 然后可以直接使用
+cc
+```
+
+#### 配置文件位置
+
+- 项目目录：`./cc-config.json`（优先）
+- 全局配置：`$HOME/.claude/cc-config.json`
+
+#### 创建全局配置目录（手动）
+
+```bash
+mkdir -p ~/.claude
+cp cc-config.json ~/.claude/
+# 编辑配置文件，添加你的 API Key
+nano ~/.claude/cc-config.json
+```
 
 ---
 
@@ -142,35 +194,73 @@ uninstall.bat
 
 ## 🔑 设置 API Key
 
-API Key 优先级：
-1. **配置文件**（优先）：
-   - 项目目录下的 `cc-config.json`
-   - 或 `%USERPROFILE%\.claude\cc-config.json`
-2. **环境变量**（系统设置）
-3. **手动输入**（临时）
+### 密钥文件（推荐）
 
-### 方法1：配置文件（推荐）
+启动器使用独立的密钥文件存储 API Key，首次运行时会自动创建。
 
-在 `cc-config.json` 的对应 provider 中填写 `apiKey`：
+**密钥文件位置：**
+- **Linux/macOS**: `~/.claude/cc-keys.json`
+- **Windows**: `%USERPROFILE%\.claude\cc-keys.json`
 
-**⚠️ 安全提醒**：
-- `cc-config.json` 里如果包含 `apiKey`，属于敏感信息，**不要提交到 Git**
-- 推荐：项目内只提交不含 `apiKey` 的配置；把 `apiKey` 放到 `%USERPROFILE%\.claude\cc-config.json`
+**密钥文件格式：**
+```json
+{
+  "OPENROUTER_API_KEY": "sk-or-v1-your-key-here",
+  "DEEPSEEK_API_KEY": "sk-your-key-here",
+  "ZAI_API_KEY": "your-zai-key-here",
+  "ANTHROPIC_API_KEY": "sk-ant-your-key-here",
+  "LOCAL_API_KEY": ""
+}
+```
 
-### 方法2：环境变量
+**使用方式：**
+1. 首次运行选择服务商后，会提示输入 API Key
+2. 输入的 Key 会自动保存到密钥文件
+3. 下次运行时自动从密钥文件读取
 
-**CMD（临时）**
+**⚠️ 安全提醒：**
+- 密钥文件已添加到 `.gitignore`，不会被提交到 Git
+- 密钥文件权限自动设置为 `600`（仅所有者可读写）
+
+### 手动创建密钥文件
+
+```bash
+# 复制模板
+cp demo-cc-keys.json ~/.claude/cc-keys.json
+
+# 编辑填入你的 API Key
+nano ~/.claude/cc-keys.json
+```
+
+### 环境变量（可选）
+
+也可以使用环境变量，优先级高于密钥文件：
+
+**Windows CMD（临时）**
 ```cmd
 set OPENROUTER_API_KEY=sk-or-你的key
 cc.bat
 ```
 
-**系统环境变量（永久）**
+**Windows 系统环境变量（永久）**
 1. Win + R → 输入 `sysdm.cpl` → 回车
 2. 高级 → 环境变量
 3. 用户变量 → 新建
 4. 变量名：`OPENROUTER_API_KEY`
 5. 变量值：你的 API Key
+
+**Linux / macOS（临时）**
+```bash
+export OPENROUTER_API_KEY=sk-or-你的key
+./cc.sh
+```
+
+**Linux / macOS（永久）**
+添加到 `~/.bashrc` 或 `~/.zshrc`：
+```bash
+echo 'export OPENROUTER_API_KEY=sk-or-你的key' >> ~/.bashrc
+source ~/.bashrc
+```
 
 ---
 
@@ -201,13 +291,60 @@ cc.bat
 
 ## 📋 使用流程
 
-1. **准备配置**：项目放 `cc-config.json`（优先），或使用 `%USERPROFILE%\.claude\cc-config.json`
+### 交互式模式
+
+1. **准备配置**：
+   - Windows：`cc-config.json` 或 `%USERPROFILE%\.claude\cc-config.json`
+   - Linux/macOS：`cc-config.json` 或 `$HOME/.claude/cc-config.json`
+
 2. **配置 API Key**：在 `cc-config.json` 里填 `apiKey`（或设置环境变量）
-3. **运行脚本**：双击 `cc.bat` 或命令行运行 `cc`
-3. **选择服务商**：输入数字选择 API 服务商
-4. **选择模型**：输入数字选择模型
-5. **启动 Claude Code**
-6. Claude Code 退出后脚本直接结束
+
+3. **运行脚本**：
+   - Windows：双击 `cc.bat` 或命令行运行 `cc`
+   - Linux/macOS：`./cc.sh` 或 `cc`（如果已安装到 PATH）
+
+4. **选择服务商**：输入数字选择 API 服务商
+5. **选择模型**：输入数字选择模型
+6. **启动 Claude Code**
+7. Claude Code 退出后脚本直接结束
+
+### 非交互式模式（自动化脚本）
+
+通过环境变量指定服务商和模型：
+
+**Windows:**
+```cmd
+set CC_PROVIDER=1
+set CC_MODEL=1
+cc.bat
+```
+
+**Linux/macOS:**
+```bash
+export CC_PROVIDER=1
+export CC_MODEL=1
+./cc.sh
+```
+
+或使用单行命令：
+```bash
+CC_PROVIDER=1 CC_MODEL=1 ./cc.sh
+```
+
+### 调试模式
+
+设置 `CC_DIAG=1` 查看详细的配置信息：
+
+**Windows:**
+```cmd
+set CC_DIAG=1
+cc.bat
+```
+
+**Linux/macOS:**
+```bash
+CC_DIAG=1 ./cc.sh
+```
 
 ---
 
@@ -216,9 +353,8 @@ cc.bat
 ### 1. 配置文件不存在
 
 确保配置文件位于：
-- 当前目录：`cc-config.json`（优先）
-- 或 `%USERPROFILE%\.claude\cc-config.json`
-如果未安装，请运行 `install.bat`。
+- **Windows**: 当前目录 `cc-config.json`（优先）或 `%USERPROFILE%\.claude\cc-config.json`
+- **Linux/macOS**: 当前目录 `cc-config.json`（优先）或 `$HOME/.claude/cc-config.json`
 
 ### 2. API Key 无效
 
@@ -237,6 +373,30 @@ cc.bat
 
 使用在线 JSON 验证工具检查配置文件：
 https://jsonlint.com/
+
+### 5. Linux/macOS 常见问题
+
+**Python 未安装**
+```bash
+# Ubuntu/Debian
+sudo apt-get install python3
+
+# macOS
+brew install python3
+
+# CentOS/RHEL/Fedora
+sudo dnf install python3
+```
+
+**权限被拒绝**
+```bash
+chmod +x cc.sh
+```
+
+**Claude Code 未安装**
+```bash
+npm install -g @anthropic-ai/claude-code
+```
 
 ---
 
