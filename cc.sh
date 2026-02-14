@@ -250,7 +250,10 @@ select_provider() {
     fi
     
     MODEL_COUNT=$(get_models_count "$CONFIG_FILE" "$idx")
-    
+
+    # Reset API_KEY when switching providers
+    API_KEY=""
+
     echo -e "${GREEN}[OK]${NC} Selected provider: $PROVIDER_NAME"
 }
 
@@ -283,6 +286,11 @@ show_model_menu() {
         if [[ "$choice" == "0" ]]; then
             show_provider_menu
             select_provider
+            # Check API key, if failed, loop will continue and show provider menu again
+            while ! check_api_key; do
+                show_provider_menu
+                select_provider
+            done
             continue
         fi
         
@@ -346,12 +354,47 @@ check_api_key() {
     echo -e "${YELLOW}[WARN]${NC} API Key not found in keys file or environment variable"
     echo ""
     echo "Please enter your API Key for $PROVIDER_NAME ($ENV_VAR):"
-    read -s -p "> " API_KEY
+
+    # Save current terminal settings
+    OLD_STTY=$(stty -g 2>/dev/null || echo "")
+
+    # Disable terminal echo
+    stty -echo 2>/dev/null || true
+
+    API_KEY=""
+    echo -n "> "
+
+    # Read character by character
+    while IFS= read -r -n1 c 2>/dev/null; do
+        # Check for Enter key (empty string from read -n1 means Enter was pressed)
+        if [[ -z "$c" ]]; then
+            break
+        fi
+
+        # Handle backspace/delete
+        if [[ "$c" == $'\177' ]] || [[ "$c" == $'\b' ]]; then
+            if [[ -n "$API_KEY" ]]; then
+                API_KEY="${API_KEY%?}"
+                echo -ne "\b \b"
+            fi
+        else
+            API_KEY+="$c"
+            echo -n "*"
+        fi
+    done
+
+    # Restore terminal settings
+    if [[ -n "$OLD_STTY" ]]; then
+        stty "$OLD_STTY" 2>/dev/null || true
+    else
+        stty echo 2>/dev/null || true
+    fi
+
     echo ""
 
     if [[ -z "$API_KEY" ]]; then
-        echo -e "${RED}[ERROR]${NC} API Key cannot be empty"
-        exit 1
+        echo -e "${RED}[WARN]${NC} API Key was empty"
+        return 1
     fi
 
     # Strip surrounding quotes if user pasted them
@@ -445,27 +488,32 @@ launch_setup() {
 main() {
     # Find configuration file
     CONFIG_FILE=$(find_config)
-    
+
     # Parse configuration
     parse_config "$CONFIG_FILE"
-    
+
     # Show provider selection menu (or use CC_PROVIDER for non-interactive)
     if [[ -n "${CC_PROVIDER:-}" ]]; then
         PROVIDER_CHOICE="$CC_PROVIDER"
     else
         show_provider_menu
     fi
-    
+
     # Load selected provider data
     select_provider
-    
+
     # Check API key
-    check_api_key
-    if [[ -z "$API_KEY" ]]; then
-        echo -e "${RED}[ERROR]${NC} API Key is required"
-        exit 1
-    fi
-    
+    while ! check_api_key; do
+        # User cancelled or entered empty key, go back to provider selection
+        if [[ -n "${CC_PROVIDER:-}" ]]; then
+            # Non-interactive mode, exit
+            echo -e "${RED}[ERROR]${NC} API Key is required"
+            exit 1
+        fi
+        show_provider_menu
+        select_provider
+    done
+
     # Show model selection menu (or use CC_MODEL for non-interactive)
     if [[ -n "${CC_MODEL:-}" ]]; then
         MODEL_CHOICE="$CC_MODEL"
@@ -474,7 +522,7 @@ main() {
         show_model_menu
         select_model
     fi
-    
+
     # Launch
     launch_setup
 }

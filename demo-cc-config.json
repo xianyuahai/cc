@@ -9,14 +9,14 @@
       "models": [
         {
           "name": "GLM-4.7",
-          "model": "z-ai/glm-4.7",
-          "fastModel": "z-ai/glm-4.7-flash",
+          "model": "glm-4.7",
+          "fastModel": "glm-4.7-flash",
           "description": "智谱大模型"
         },
         {
           "name": "GLM-4.7 Flash",
-          "model": "z-ai/glm-4.7-flash",
-          "fastModel": "z-ai/glm-4.7-flash",
+          "model": "glm-4.7-flash",
+          "fastModel": "glm-4.7-flash",
           "description": "轻量快速"
         }
       ]

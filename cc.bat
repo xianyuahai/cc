@@ -53,12 +53,20 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:: Check API key
+:: Check API key (loop until valid in interactive mode)
+:Main_CheckKeyLoop
 call :CheckApiKey
 if "!API_KEY!"=="" (
-    echo [ERROR] API Key is required
-    pause
-    exit /b 1
+    if defined CC_PROVIDER (
+        echo [ERROR] API Key is required
+        pause
+        exit /b 1
+    )
+    :: Interactive mode: return to provider selection
+    call :ShowProviderMenu
+    if errorlevel 1 exit /b 0
+    call :SelectProvider !PROVIDER_CHOICE!
+    goto :Main_CheckKeyLoop
 )
 
 :: Show model selection menu (or use CC_MODEL for non-interactive)
@@ -210,6 +218,9 @@ if /i "!AUTH_TYPE!"=="bearer" (
     exit /b 1
 )
 
+:: Reset API_KEY when switching providers
+set "API_KEY="
+
 echo [OK] Selected provider: !PROVIDER_NAME!
 exit /b 0
 
@@ -244,6 +255,16 @@ if "!MODEL_CHOICE!"=="0" (
     call :ShowProviderMenu
     if errorlevel 1 exit /b 1
     call :SelectProvider !PROVIDER_CHOICE!
+    :: Check API key, loop until valid
+    :ShowModelMenu_CheckKeyLoop
+    call :CheckApiKey
+    if "!API_KEY!"=="" (
+        echo [WARN] Returning to provider selection...
+        call :ShowProviderMenu
+        if errorlevel 1 exit /b 1
+        call :SelectProvider !PROVIDER_CHOICE!
+        goto :ShowModelMenu_CheckKeyLoop
+    )
     goto :ShowModelMenu_Loop
 )
 
@@ -341,7 +362,7 @@ echo Please enter your API Key for !PROVIDER_NAME! (!ENV_VAR!):
 set /p "API_KEY=> "
 
 if "!API_KEY!"=="" (
-    echo [ERROR] API Key cannot be empty
+    echo [WARN] API Key was empty
     set "API_KEY="
     goto :CheckApiKey_End
 )
