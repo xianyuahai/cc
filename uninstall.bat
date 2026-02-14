@@ -43,6 +43,26 @@ if exist "!CONFIG_JSON!" (
     echo [INFO] cc-config.json not found: !CONFIG_JSON!
 )
 
+set "KEYS_JSON=!CLAUDE_DIR!\cc-keys.json"
+if exist "!KEYS_JSON!" (
+    echo.
+    set "DEL_KEYS="
+    set /p DEL_KEYS="Delete keys file !KEYS_JSON!? (y/N): "
+    if /i "!DEL_KEYS!"=="y" (
+        echo [+] Removing cc-keys.json...
+        del "!KEYS_JSON!" >nul 2>&1
+        if errorlevel 1 (
+            echo [ERROR] Failed to remove cc-keys.json
+        ) else (
+            echo [OK] cc-keys.json removed
+        )
+    ) else (
+        echo [INFO] Kept keys file: !KEYS_JSON!
+    )
+) else (
+    echo [INFO] cc-keys.json not found: !KEYS_JSON!
+)
+
 echo.
 set "DEL_PATH="
 set /p DEL_PATH="Remove !BIN_DIR! from user PATH? (y/N): "

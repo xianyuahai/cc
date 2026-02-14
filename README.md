@@ -12,6 +12,7 @@
 | `install.bat` | Windows 安装脚本 |
 | `uninstall.bat` | Windows 卸载脚本 |
 | `install.sh` | Linux/macOS 安装脚本 |
+| `uninstall.sh` | Linux/macOS 卸载脚本 |
 | `demo-cc-config.json` | 示例配置模板 |
 | `demo-cc-keys.json` | 密钥文件模板 |
 
@@ -81,7 +82,15 @@ chmod +x install.sh
 # 2. 复制 cc.sh 为 ~/.local/bin/cc
 # 3. 创建 ~/.claude 目录
 # 4. 复制配置文件到 ~/.claude/cc-config.json
-# 5. 添加到 PATH（修改 ~/.bashrc 或 ~/.zshrc）
+# 5. 创建密钥文件 ~/.claude/cc-keys.json（从模板）
+# 6. 添加到 PATH（修改 ~/.bashrc 或 ~/.zshrc）
+```
+
+#### 卸载
+
+```bash
+chmod +x uninstall.sh
+./uninstall.sh
 ```
 
 #### 手动安装
@@ -104,9 +113,10 @@ cc
 
 ```bash
 mkdir -p ~/.claude
-cp cc-config.json ~/.claude/
-# 编辑配置文件，添加你的 API Key
-nano ~/.claude/cc-config.json
+cp demo-cc-config.json ~/.claude/cc-config.json
+cp demo-cc-keys.json ~/.claude/cc-keys.json
+# 编辑密钥文件，添加你的 API Key
+nano ~/.claude/cc-keys.json
 ```
 
 ---
@@ -124,7 +134,6 @@ nano ~/.claude/cc-config.json
       "baseUrl": "API端点URL",
       "authType": "认证类型 (bearer 或 api_key)",
       "authTokenEnv": "环境变量名",
-      "apiKey": "（可选）API Key（建议只放在用户目录的全局配置里）",
       "models": [
         {
           "name": "模型显示名称",

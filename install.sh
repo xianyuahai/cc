@@ -122,6 +122,25 @@ else
     fi
 fi
 
+# Copy keys file template (only if not exists)
+SRC_KEYS_DEMO="$SCRIPT_DIR/demo-cc-keys.json"
+DEST_KEYS="$CLAUDE_DIR/cc-keys.json"
+
+if [[ -f "$SRC_KEYS_DEMO" ]]; then
+    if [[ ! -f "$DEST_KEYS" ]]; then
+        echo ""
+        echo -e "${GREEN}[+]${NC} Creating keys file from template..."
+        cp "$SRC_KEYS_DEMO" "$DEST_KEYS" || {
+            echo -e "${YELLOW}[WARN]${NC} Failed to create keys file"
+        }
+        chmod 600 "$DEST_KEYS" 2>/dev/null || true
+        echo -e "${GREEN}[OK]${NC} Keys file created: $DEST_KEYS"
+        echo -e "${BLUE}[INFO]${NC} Edit this file to add your API keys"
+    else
+        echo -e "${GREEN}[OK]${NC} Keys file already exists: $DEST_KEYS"
+    fi
+fi
+
 # Check if bin directory is in PATH
 echo ""
 echo -e "${GREEN}[+]${NC} Checking PATH..."
@@ -200,29 +219,30 @@ echo "============================================"
 echo ""
 echo "Binary location: $BIN_DIR/cc"
 echo "Config location: $CLAUDE_DIR/cc-config.json"
+echo "Keys location: $CLAUDE_DIR/cc-keys.json"
 echo ""
 echo "To use the launcher:"
 echo "  1. Run: source $SHELL_CONFIG (or restart terminal)"
 echo "  2. Run: cc"
 echo ""
-echo "Edit $CLAUDE_DIR/cc-config.json to add your API keys"
+echo "Edit $CLAUDE_DIR/cc-keys.json to add your API keys"
 echo ""
 
-# Offer to edit config
-if [[ -f "$DEST_CONFIG" ]]; then
-    read -p "Would you like to edit the config now? (y/N): " EDIT_NOW
+# Offer to edit keys file
+if [[ -f "$DEST_KEYS" ]]; then
+    read -p "Would you like to edit the keys file now? (y/N): " EDIT_NOW
     if [[ "$EDIT_NOW" =~ ^[Yy]$ ]]; then
         # Try to find an editor
         if [[ -n "$EDITOR" ]]; then
-            "$EDITOR" "$DEST_CONFIG"
+            "$EDITOR" "$DEST_KEYS"
         elif command -v nano &> /dev/null; then
-            nano "$DEST_CONFIG"
+            nano "$DEST_KEYS"
         elif command -v vim &> /dev/null; then
-            vim "$DEST_CONFIG"
+            vim "$DEST_KEYS"
         elif command -v vi &> /dev/null; then
-            vi "$DEST_CONFIG"
+            vi "$DEST_KEYS"
         else
-            echo -e "${YELLOW}[WARN]${NC} No text editor found. Please edit $DEST_CONFIG manually"
+            echo -e "${YELLOW}[WARN]${NC} No text editor found. Please edit $DEST_KEYS manually"
         fi
     fi
 fi

@@ -82,6 +82,24 @@ if not defined CONFIG_SOURCE (
     )
 )
 
+set "SRC_KEYS_DEMO=%~dp0demo-cc-keys.json"
+set "DEST_KEYS=!CLAUDE_DIR!\cc-keys.json"
+if exist "!SRC_KEYS_DEMO!" (
+    if not exist "!DEST_KEYS!" (
+        echo.
+        echo [+] Creating keys file from template...
+        copy "!SRC_KEYS_DEMO!" "!DEST_KEYS!" >nul
+        if errorlevel 1 (
+            echo [WARN] Failed to create keys file
+        ) else (
+            echo [OK] Keys file created: !DEST_KEYS!
+            echo [INFO] Edit this file to add your API keys
+        )
+    ) else (
+        echo [OK] Keys file already exists: !DEST_KEYS!
+    )
+)
+
 echo.
 echo [+] Checking PATH...
 
