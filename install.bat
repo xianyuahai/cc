@@ -111,6 +111,32 @@ if not defined IN_PATH (
 )
 
 echo.
+echo [+] Checking dependencies...
+
+:: Check if Python is installed
+where python >nul 2>&1
+if errorlevel 1 (
+    where python3 >nul 2>&1
+    if errorlevel 1 (
+        echo [WARN] Python is not installed
+        echo [INFO] PowerShell requires Python for JSON parsing in cc.bat
+    ) else (
+        echo [OK] Python3 is installed
+    )
+) else (
+    echo [OK] Python is installed
+)
+
+:: Check if claude is installed
+where claude >nul 2>&1
+if errorlevel 1 (
+    echo [WARN] Claude Code CLI is not installed
+    echo [INFO] Please install it with: npm install -g @anthropic-ai/claude-code
+) else (
+    echo [OK] Claude Code CLI is installed
+)
+
+echo.
 echo ============================================
 echo          Installation Complete!
 echo ============================================
@@ -118,6 +144,19 @@ echo.
 echo Config location: !CONFIG_DIR!\cc-config.json
 echo Keys location: !CONFIG_DIR!\cc-keys.json
 echo Run 'cc' from any terminal after restart.
+echo.
+
+:: Offer to edit keys file
+if exist "!DEST_KEYS!" (
+    set "EDIT_NOW="
+    set /p EDIT_NOW="Would you like to edit the keys file now? (y/N): "
+    if /i "!EDIT_NOW!"=="y" (
+        notepad "!DEST_KEYS!" 2>nul || (
+            echo [WARN] Failed to open editor. Please edit !DEST_KEYS! manually
+        )
+    )
+)
+
 echo.
 pause
 
