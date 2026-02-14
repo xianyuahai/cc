@@ -375,10 +375,12 @@ if "!API_KEY!"=="" (
 )
 
 :: Strip surrounding quotes if user pasted them
-if "!API_KEY:~0,1!"=="\"" (
-    if "!API_KEY:~-1!"=="\"" (
-        set "API_KEY=!API_KEY:~1,-1!"
-    )
+:: Use PowerShell to handle this safely
+set "TEMP_STRIP_FILE=%TEMP%\cc_strip_%RANDOM%.txt"
+powershell -NoProfile -Command "$k='!API_KEY!'; if($k.Length -ge 2 -and $k[0] -eq '\"' -and $k[-1] -eq '\"') { $k = $k.Substring(1, $k.Length - 2) }; [System.IO.File]::WriteAllText('%TEMP_STRIP_FILE%', $k)" 2>nul
+if exist "%TEMP_STRIP_FILE%" (
+    set /p API_KEY=<"%TEMP_STRIP_FILE%"
+    del "%TEMP_STRIP_FILE%" 2>nul
 )
 
 :: Save to keys file
@@ -487,4 +489,22 @@ if !API_KEY_LEN! GEQ 8 (
 ) else (
     set "API_KEY_MASKED=****"
 )
+goto :eof
+
+:: ============================================
+:: Get string length
+:: Usage: call :GetStrLen "string" RESULT_VAR
+:: ============================================
+:GetStrLen
+setlocal
+set "STR=%~1"
+set "LEN=0"
+set "TMP=%STR%"
+:GetStrLen_Loop
+if defined TMP (
+    set "TMP=%TMP:~1%"
+    set /a LEN+=1
+    goto :GetStrLen_Loop
+)
+endlocal & set "%~2=%LEN%"
 goto :eof
