@@ -17,13 +17,13 @@
 | `demo-cc-keys.json` | 密钥文件模板 |
 
 **配置文件位置：**
-- **Windows**: `%USERPROFILE%\.claude\cc-config.json`
-- **Linux/macOS**: `$HOME/.claude/cc-config.json`
+- **Windows**: `%USERPROFILE%\.config\cc\cc-config.json`
+- **Linux/macOS**: `~/.config/cc/cc-config.json`
 - 项目目录下的 `cc-config.json`（优先）
 
 **密钥文件位置：**
-- **Windows**: `%USERPROFILE%\.claude\cc-keys.json`
-- **Linux/macOS**: `~/.claude/cc-keys.json`
+- **Windows**: `%USERPROFILE%\.config\cc\cc-keys.json`
+- **Linux/macOS**: `~/.config/cc/cc-keys.json`
 - 首次运行时自动创建，或从 `demo-cc-keys.json` 复制
 
 **安全提示**: 密钥文件已添加到 `.gitignore`，不会被提交到 Git
@@ -80,9 +80,9 @@ chmod +x install.sh
 # 安装脚本会自动：
 # 1. 创建 ~/.local/bin 目录（或 /usr/local/bin）
 # 2. 复制 cc.sh 为 ~/.local/bin/cc
-# 3. 创建 ~/.claude 目录
-# 4. 复制配置文件到 ~/.claude/cc-config.json
-# 5. 创建密钥文件 ~/.claude/cc-keys.json（从模板）
+# 3. 创建 ~/.config/cc 目录
+# 4. 复制配置文件到 ~/.config/cc/cc-config.json
+# 5. 创建密钥文件 ~/.config/cc/cc-keys.json（从模板）
 # 6. 添加到 PATH（修改 ~/.bashrc 或 ~/.zshrc）
 ```
 
@@ -107,16 +107,16 @@ cc
 #### 配置文件位置
 
 - 项目目录：`./cc-config.json`（优先）
-- 全局配置：`$HOME/.claude/cc-config.json`
+- 全局配置：`~/.config/cc/cc-config.json`
 
 #### 创建全局配置目录（手动）
 
 ```bash
-mkdir -p ~/.claude
-cp demo-cc-config.json ~/.claude/cc-config.json
-cp demo-cc-keys.json ~/.claude/cc-keys.json
+mkdir -p ~/.config/cc
+cp demo-cc-config.json ~/.config/cc/cc-config.json
+cp demo-cc-keys.json ~/.config/cc/cc-keys.json
 # 编辑密钥文件，添加你的 API Key
-nano ~/.claude/cc-keys.json
+nano ~/.config/cc/cc-keys.json
 ```
 
 ---

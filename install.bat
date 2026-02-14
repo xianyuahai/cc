@@ -21,17 +21,17 @@ if not exist "!BIN_DIR!" (
     echo [OK] bin directory exists: !BIN_DIR!
 )
 
-set "CLAUDE_DIR=%USERPROFILE%\.claude"
-if not exist "!CLAUDE_DIR!" (
-    echo [+] Creating .claude directory: !CLAUDE_DIR!
-    mkdir "!CLAUDE_DIR!" >nul 2>&1
+set "CONFIG_DIR=%USERPROFILE%\.config\cc"
+if not exist "!CONFIG_DIR!" (
+    echo [+] Creating config directory: !CONFIG_DIR!
+    mkdir "!CONFIG_DIR!" >nul 2>&1
     if errorlevel 1 (
-        echo [ERROR] Failed to create .claude directory
+        echo [ERROR] Failed to create config directory
         pause
         exit /b 1
     )
 ) else (
-    echo [OK] .claude directory exists: !CLAUDE_DIR!
+    echo [OK] Config directory exists: !CONFIG_DIR!
 )
 
 echo [+] Copying cc.bat to !BIN_DIR!...
@@ -45,7 +45,7 @@ echo [OK] cc.bat copied successfully
 
 set "SRC_CONFIG=%~dp0cc-config.json"
 set "SRC_DEMO=%~dp0demo-cc-config.json"
-set "DEST_CONFIG=!CLAUDE_DIR!\cc-config.json"
+set "DEST_CONFIG=!CONFIG_DIR!\cc-config.json"
 set "CONFIG_SOURCE="
 if exist "!SRC_CONFIG!" (
     set "CONFIG_SOURCE=!SRC_CONFIG!"
@@ -83,7 +83,7 @@ if not defined CONFIG_SOURCE (
 )
 
 set "SRC_KEYS_DEMO=%~dp0demo-cc-keys.json"
-set "DEST_KEYS=!CLAUDE_DIR!\cc-keys.json"
+set "DEST_KEYS=!CONFIG_DIR!\cc-keys.json"
 if exist "!SRC_KEYS_DEMO!" (
     if not exist "!DEST_KEYS!" (
         echo.
@@ -124,7 +124,8 @@ echo ============================================
 echo          Installation Complete!
 echo ============================================
 echo.
-echo Config location: !CLAUDE_DIR!\cc-config.json
+echo Config location: !CONFIG_DIR!\cc-config.json
+echo Keys location: !CONFIG_DIR!\cc-keys.json
 echo Run 'cc' from any terminal after restart.
 echo.
 pause

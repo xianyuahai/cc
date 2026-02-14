@@ -45,8 +45,8 @@ else
 fi
 
 # Remove config file
-CLAUDE_DIR="$HOME/.claude"
-CONFIG_JSON="$CLAUDE_DIR/cc-config.json"
+CONFIG_DIR="$HOME/.config/cc"
+CONFIG_JSON="$CONFIG_DIR/cc-config.json"
 if [[ -f "$CONFIG_JSON" ]]; then
     echo ""
     read -p "Delete config file $CONFIG_JSON? (y/N): " DEL_CFG
@@ -64,7 +64,7 @@ else
 fi
 
 # Remove keys file
-KEYS_JSON="$CLAUDE_DIR/cc-keys.json"
+KEYS_JSON="$CONFIG_DIR/cc-keys.json"
 if [[ -f "$KEYS_JSON" ]]; then
     echo ""
     read -p "Delete keys file $KEYS_JSON? (y/N): " DEL_KEYS

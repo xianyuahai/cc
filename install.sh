@@ -43,16 +43,16 @@ else
     echo -e "${GREEN}[OK]${NC} bin directory exists: $BIN_DIR"
 fi
 
-# Create .claude directory
-CLAUDE_DIR="$HOME/.claude"
-if [[ ! -d "$CLAUDE_DIR" ]]; then
-    echo -e "${GREEN}[+]${NC} Creating .claude directory: $CLAUDE_DIR"
-    mkdir -p "$CLAUDE_DIR" || {
-        echo -e "${RED}[ERROR]${NC} Failed to create .claude directory"
+# Create config directory
+CONFIG_DIR="$HOME/.config/cc"
+if [[ ! -d "$CONFIG_DIR" ]]; then
+    echo -e "${GREEN}[+]${NC} Creating config directory: $CONFIG_DIR"
+    mkdir -p "$CONFIG_DIR" || {
+        echo -e "${RED}[ERROR]${NC} Failed to create config directory"
         exit 1
     }
 else
-    echo -e "${GREEN}[OK]${NC} .claude directory exists: $CLAUDE_DIR"
+    echo -e "${GREEN}[OK]${NC} Config directory exists: $CONFIG_DIR"
 fi
 
 # Get script directory
@@ -85,7 +85,7 @@ fi
 # Copy config file
 SRC_CONFIG="$SCRIPT_DIR/cc-config.json"
 SRC_DEMO="$SCRIPT_DIR/demo-cc-config.json"
-DEST_CONFIG="$CLAUDE_DIR/cc-config.json"
+DEST_CONFIG="$CONFIG_DIR/cc-config.json"
 CONFIG_SOURCE=""
 
 if [[ -f "$SRC_CONFIG" ]]; then
@@ -124,7 +124,7 @@ fi
 
 # Copy keys file template (only if not exists)
 SRC_KEYS_DEMO="$SCRIPT_DIR/demo-cc-keys.json"
-DEST_KEYS="$CLAUDE_DIR/cc-keys.json"
+DEST_KEYS="$CONFIG_DIR/cc-keys.json"
 
 if [[ -f "$SRC_KEYS_DEMO" ]]; then
     if [[ ! -f "$DEST_KEYS" ]]; then
@@ -218,8 +218,8 @@ echo "         Installation Complete!"
 echo "============================================"
 echo ""
 echo "Binary location: $BIN_DIR/cc"
-echo "Config location: $CLAUDE_DIR/cc-config.json"
-echo "Keys location: $CLAUDE_DIR/cc-keys.json"
+echo "Config location: $CONFIG_DIR/cc-config.json"
+echo "Keys location: $CONFIG_DIR/cc-keys.json"
 echo ""
 echo "To use the launcher:"
 echo "  1. Run: source $SHELL_CONFIG (or restart terminal)"

@@ -22,8 +22,8 @@ if exist "!CC_BAT!" (
     echo [INFO] cc.bat not found: !CC_BAT!
 )
 
-set "CLAUDE_DIR=%USERPROFILE%\.claude"
-set "CONFIG_JSON=!CLAUDE_DIR!\cc-config.json"
+set "CONFIG_DIR=%USERPROFILE%\.config\cc"
+set "CONFIG_JSON=!CONFIG_DIR!\cc-config.json"
 if exist "!CONFIG_JSON!" (
     echo.
     set "DEL_CFG="
@@ -43,7 +43,7 @@ if exist "!CONFIG_JSON!" (
     echo [INFO] cc-config.json not found: !CONFIG_JSON!
 )
 
-set "KEYS_JSON=!CLAUDE_DIR!\cc-keys.json"
+set "KEYS_JSON=!CONFIG_DIR!\cc-keys.json"
 if exist "!KEYS_JSON!" (
     echo.
     set "DEL_KEYS="

@@ -19,8 +19,11 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
+# Config and keys directory
+CONFIG_DIR="$HOME/.config/cc"
+
 # Keys file location
-KEYS_FILE="$HOME/.claude/cc-keys.json"
+KEYS_FILE="$CONFIG_DIR/cc-keys.json"
 
 # ============================================
 # Find configuration file
